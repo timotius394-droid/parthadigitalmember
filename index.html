@@ -683,10 +683,10 @@
 
         <div class="mt-8">
           <p class="text-[10px] uppercase font-mono tracking-widest text-gray-400">Nama Pemegang Kartu</p>
-          <h4 class="text-xl sm:text-2xl font-bold text-white font-display tracking-wider">BUDI SANTOSO</h4>
+          <h4 id="card-holder-name" class="text-xl sm:text-2xl font-bold text-white font-display tracking-wider">NAMA MEMBER</h4>
           <div class="flex items-center gap-4 mt-1 text-xs font-mono text-gray-300">
-            <span>NO: <strong class="text-white">PRT-0891-24</strong></span>
-            <span>PLAT: <strong class="text-amber-400">AB 1455 ZX</strong></span>
+            <span>NO: <strong id="card-member-code" class="text-white">-</strong></span>
+            <span>PLAT: <strong id="card-plate-number" class="text-amber-400">-</strong></span>
           </div>
         </div>
 
@@ -694,16 +694,10 @@
         <div class="mt-6 pt-5 border-t border-white/10">
           <div class="flex items-center justify-between text-xs mb-2">
             <span class="text-gray-300 font-medium"><i class="fa-solid fa-stamp text-partha-red mr-1"></i> Status 7 Stempel</span>
-            <span class="text-partha-red font-bold text-xs">4 Terisi (Kurang 3)</span>
+            <span id="card-stamp-status-badge" class="text-partha-red font-bold text-xs">0 Terisi (Kurang 7)</span>
           </div>
-          <div class="grid grid-cols-7 gap-1.5">
-            <div class="h-6 rounded bg-partha-red flex items-center justify-center text-[10px] text-white font-bold"><i class="fa-solid fa-check text-[9px]"></i></div>
-            <div class="h-6 rounded bg-partha-red flex items-center justify-center text-[10px] text-white font-bold"><i class="fa-solid fa-check text-[9px]"></i></div>
-            <div class="h-6 rounded bg-partha-red flex items-center justify-center text-[10px] text-white font-bold"><i class="fa-solid fa-check text-[9px]"></i></div>
-            <div class="h-6 rounded bg-partha-red flex items-center justify-center text-[10px] text-white font-bold"><i class="fa-solid fa-check text-[9px]"></i></div>
-            <div class="h-6 rounded bg-white/10 flex items-center justify-center text-[10px] text-gray-400">5</div>
-            <div class="h-6 rounded bg-white/10 flex items-center justify-center text-[10px] text-gray-400">6</div>
-            <div class="h-6 rounded bg-amber-500/30 border border-amber-400/50 flex items-center justify-center text-[10px] text-amber-300 font-extrabold"><i class="fa-solid fa-gift text-[9px]"></i></div>
+          <div id="card-stamp-slots" class="grid grid-cols-7 gap-1.5">
+            <!-- Rendered dynamically via JavaScript -->
           </div>
         </div>
 
@@ -730,7 +724,7 @@
             </svg>
           </div>
           <div class="text-center sm:text-right">
-            <span class="text-amber-400 font-display font-bold text-lg tracking-wider">140 POIN</span>
+            <span id="card-points-total" class="text-amber-400 font-display font-bold text-lg tracking-wider">0 POIN</span>
             <p class="text-[10px] text-gray-300">Scan QR di Kasir untuk auto-stempel</p>
           </div>
         </div>
@@ -738,7 +732,7 @@
 
       <!-- Action Card Buttons -->
       <div class="grid grid-cols-2 gap-3">
-        <button onclick="alert('Fitur simpan gambar kartu ke galeri siap diintegrasikan!')" class="py-3 px-4 bg-partha-card hover:bg-partha-slate border border-partha-border rounded-xl text-xs font-bold text-white flex items-center justify-center gap-2">
+        <button onclick="showToast('Simpan Kartu', 'Tangkapan layar kartu siap disimpan.')" class="py-3 px-4 bg-partha-card hover:bg-partha-slate border border-partha-border rounded-xl text-xs font-bold text-white flex items-center justify-center gap-2">
           <i class="fa-solid fa-download"></i> Simpan ke HP
         </button>
         <button onclick="switchView('penukaran-reward')" class="py-3 px-4 bg-partha-red hover:bg-partha-darkred text-white rounded-xl text-xs font-bold flex items-center justify-center gap-2">
