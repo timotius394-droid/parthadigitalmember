@@ -1398,7 +1398,8 @@
       members: [],
       transactions: [],
       rewards: [],
-      activeMember: null
+      activeMember: null,
+      currentUserRole: 'member'
     };
 
     // Inisialisasi Supabase Client dari Environment / LocalStorage
@@ -1415,6 +1416,7 @@
         try {
           AppState.supabase = window.supabase.createClient(savedUrl, savedKey);
           checkSupabaseConnection();
+          setupAuthListener();
         } catch (err) {
           console.warn('Gagal menginisialisasi Supabase client:', err);
           updateSupabaseStatus(false);
@@ -1424,10 +1426,32 @@
       }
     }
 
+    // Listener Perubahan Sesi Autentikasi Supabase
+    function setupAuthListener() {
+      if (!AppState.supabase) return;
+      
+      AppState.supabase.auth.getSession().then(({ data: { session } }) => {
+        if (session && session.user) {
+          loadMemberProfileByAuthUser(session.user);
+        }
+      });
+
+      AppState.supabase.auth.onAuthStateChange((event, session) => {
+        if (event === 'SIGNED_IN' && session && session.user) {
+          loadMemberProfileByAuthUser(session.user);
+        } else if (event === 'SIGNED_OUT') {
+          AppState.activeMember = null;
+          updateAuthUI();
+        } else if (event === 'PASSWORD_RECOVERY') {
+          switchView('update-password');
+        }
+      });
+    }
+
     async function checkSupabaseConnection() {
       if (!AppState.supabase) return;
       try {
-        const { data, error } = await AppState.supabase.from('members').select('id').limit(1);
+        const { data, error } = await AppState.supabase.from('rewards').select('id').limit(1);
         if (!error) {
           AppState.supabaseConnected = true;
           updateSupabaseStatus(true);
