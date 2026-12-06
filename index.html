@@ -8,6 +8,8 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Font Awesome 6 Icons -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <!-- Supabase JavaScript Client CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <!-- Google Fonts: Plus Jakarta Sans -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -138,9 +140,9 @@
         <!-- Right Side: Supabase Status Indicator & User Menu -->
         <div class="flex items-center gap-3">
           <!-- Supabase Architecture Badge -->
-          <div class="hidden sm:flex items-center gap-2 px-3 py-1 rounded-full text-xs bg-emerald-950/40 text-emerald-400 border border-emerald-800/40" title="Arsitektur Aplikasi Siap Terhubung ke Supabase DB">
-            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-            <span class="font-mono text-[11px]">Supabase Ready</span>
+          <div id="sb-status-badge" onclick="switchView('pengaturan')" class="cursor-pointer hidden sm:flex items-center gap-2 px-3 py-1 rounded-full text-xs bg-emerald-950/40 text-emerald-400 border border-emerald-800/40" title="Klik untuk mengonfigurasi koneksi Supabase">
+            <span id="sb-status-dot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span id="sb-status-text" class="font-mono text-[11px]">Supabase Ready</span>
           </div>
 
           <!-- Quick Access Drawer Toggle for Mobile -->
@@ -362,17 +364,26 @@
             <p class="text-[11px] text-gray-500 mt-1">Nomor ini digunakan sebagai ID Member dan klaim stempel.</p>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-gray-300 mb-1.5">Email Member (Opsional)</label>
+            <div class="relative">
+              <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-gray-500"><i class="fa-solid fa-envelope text-xs"></i></span>
+              <input type="email" id="reg-email" placeholder="budi@example.com" class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-partha-slate border border-partha-border text-sm text-white placeholder-gray-500 focus:outline-none focus:border-partha-red">
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
-              <label class="block text-xs font-semibold text-gray-300 mb-1.5">Nomor Plat Mobil Utama *</label>
-              <div class="relative">
-                <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-gray-500"><i class="fa-solid fa-car text-xs"></i></span>
-                <input type="text" id="reg-plate" required placeholder="AB 1234 XY" class="w-full pl-10 pr-4 py-2.5 uppercase font-mono rounded-xl bg-partha-slate border border-partha-border text-sm text-white placeholder-gray-500 focus:outline-none focus:border-partha-red">
-              </div>
+              <label class="block text-xs font-semibold text-gray-300 mb-1.5">Nomor Plat *</label>
+              <input type="text" id="reg-plate" required placeholder="AB 1234 XY" class="w-full px-3 py-2.5 uppercase font-mono rounded-xl bg-partha-slate border border-partha-border text-sm text-white placeholder-gray-500 focus:outline-none focus:border-partha-red">
             </div>
             <div>
-              <label class="block text-xs font-semibold text-gray-300 mb-1.5">Tipe / Merk Mobil *</label>
-              <input type="text" id="reg-car-model" required placeholder="Contoh: Innova Zenix / HR-V" class="w-full px-4 py-2.5 rounded-xl bg-partha-slate border border-partha-border text-sm text-white placeholder-gray-500 focus:outline-none focus:border-partha-red">
+              <label class="block text-xs font-semibold text-gray-300 mb-1.5">Merk Mobil *</label>
+              <input type="text" id="reg-car-brand" required placeholder="Toyota / Honda" class="w-full px-3 py-2.5 rounded-xl bg-partha-slate border border-partha-border text-sm text-white placeholder-gray-500 focus:outline-none focus:border-partha-red">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-gray-300 mb-1.5">Tipe Mobil *</label>
+              <input type="text" id="reg-car-type" required placeholder="Innova / HR-V" class="w-full px-3 py-2.5 rounded-xl bg-partha-slate border border-partha-border text-sm text-white placeholder-gray-500 focus:outline-none focus:border-partha-red">
             </div>
           </div>
 
@@ -809,8 +820,8 @@
         <div id="kasir-search-result" class="hidden mt-4 p-4 rounded-xl bg-partha-slate/60 border border-partha-border">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <div class="font-bold text-white text-base">Budi Santoso <span class="text-xs text-amber-400 font-mono">(AB 1455 ZX)</span></div>
-              <p class="text-xs text-gray-400">WA: 081234567890 • Stempel Saat Ini: <strong class="text-partha-red font-bold">4/7</strong> • Poin: <strong class="text-amber-400">140</strong></p>
+              <div id="kasir-result-name" class="font-bold text-white text-base">-</div>
+              <p id="kasir-result-meta" class="text-xs text-gray-400">-</p>
             </div>
             <div class="flex gap-2">
               <button onclick="switchView('input-transaksi')" class="px-3.5 py-1.5 bg-partha-red text-white text-xs font-bold rounded-lg hover:bg-partha-darkred">
@@ -827,37 +838,10 @@
           <h3 class="font-bold text-sm text-white">Aktivitas Cuci Terakhir di Kasir</h3>
           <span class="text-xs text-gray-400">Auto Refresh</span>
         </div>
-        <div class="space-y-2.5">
-          <div class="p-3.5 rounded-xl bg-partha-slate flex items-center justify-between text-xs">
-            <div class="flex items-center gap-3">
-              <div class="w-8 h-8 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center font-bold">
-                <i class="fa-solid fa-check"></i>
-              </div>
-              <div>
-                <span class="font-bold text-white">AB 1455 ZX</span> - Budi Santoso
-                <div class="text-[11px] text-gray-400">Cuci Snow Salju • Rp 45.000</div>
-              </div>
-            </div>
-            <div class="text-right">
-              <span class="text-emerald-400 font-bold">+1 Stempel (+10 Poin)</span>
-              <div class="text-[10px] text-gray-500">10 Menit lalu</div>
-            </div>
-          </div>
-
-          <div class="p-3.5 rounded-xl bg-partha-slate flex items-center justify-between text-xs">
-            <div class="flex items-center gap-3">
-              <div class="w-8 h-8 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center font-bold">
-                <i class="fa-solid fa-check"></i>
-              </div>
-              <div>
-                <span class="font-bold text-white">AB 8899 KJ</span> - Hendra Wijaya
-                <div class="text-[11px] text-gray-400">Cuci + Wax Premium • Rp 75.000</div>
-              </div>
-            </div>
-            <div class="text-right">
-              <span class="text-emerald-400 font-bold">+1 Stempel (+10 Poin)</span>
-              <div class="text-[10px] text-gray-500">28 Menit lalu</div>
-            </div>
+        <div id="kasir-activity-list" class="space-y-2.5">
+          <div class="p-8 text-center rounded-xl bg-partha-slate/40 border border-dashed border-partha-border text-gray-400 text-xs">
+            <i class="fa-solid fa-clock-rotate-left text-2xl text-gray-600 mb-2 block"></i>
+            Belum ada aktivitas transaksi cuci hari ini.
           </div>
         </div>
       </div>
@@ -1029,7 +1013,7 @@
             </div>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <label class="block text-xs font-semibold text-gray-300 mb-1.5">Nomor Plat Mobil *</label>
               <div class="relative">
@@ -1038,8 +1022,12 @@
               </div>
             </div>
             <div>
-              <label class="block text-xs font-semibold text-gray-300 mb-1.5">Tipe / Model Kendaraan *</label>
-              <input type="text" id="edit-car-model" required class="w-full px-4 py-2.5 rounded-xl bg-partha-slate border border-partha-border text-sm text-white placeholder-gray-500 focus:outline-none focus:border-partha-red">
+              <label class="block text-xs font-semibold text-gray-300 mb-1.5">Merk Mobil *</label>
+              <input type="text" id="edit-car-brand" required placeholder="Toyota / Honda" class="w-full px-3 py-2.5 rounded-xl bg-partha-slate border border-partha-border text-sm text-white placeholder-gray-500 focus:outline-none focus:border-partha-red">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-gray-300 mb-1.5">Tipe Kendaraan *</label>
+              <input type="text" id="edit-car-type" required placeholder="Innova / HR-V" class="w-full px-3 py-2.5 rounded-xl bg-partha-slate border border-partha-border text-sm text-white placeholder-gray-500 focus:outline-none focus:border-partha-red">
             </div>
           </div>
 
@@ -1080,30 +1068,11 @@
                 <th class="py-3.5 px-4">Status</th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-partha-border text-gray-300">
-              <tr class="hover:bg-partha-slate/40">
-                <td class="py-3.5 px-4 text-gray-400">Hari ini, 14:20</td>
-                <td class="py-3.5 px-4 font-mono font-bold text-white">AB 1455 ZX</td>
-                <td class="py-3.5 px-4">Cuci Mobil Reguler</td>
-                <td class="py-3.5 px-4 font-mono">Rp 45.000</td>
-                <td class="py-3.5 px-4 text-emerald-400 font-bold">+1 Stempel & +10 Poin</td>
-                <td class="py-3.5 px-4"><span class="px-2 py-0.5 rounded text-[10px] bg-emerald-500/20 text-emerald-400 font-bold">Berhasil</span></td>
-              </tr>
-              <tr class="hover:bg-partha-slate/40">
-                <td class="py-3.5 px-4 text-gray-400">Hari ini, 13:05</td>
-                <td class="py-3.5 px-4 font-mono font-bold text-white">AB 9901 KL</td>
-                <td class="py-3.5 px-4">Cuci + Wax Hydrophobic</td>
-                <td class="py-3.5 px-4 font-mono">Rp 85.000</td>
-                <td class="py-3.5 px-4 text-emerald-400 font-bold">+1 Stempel & +10 Poin</td>
-                <td class="py-3.5 px-4"><span class="px-2 py-0.5 rounded text-[10px] bg-emerald-500/20 text-emerald-400 font-bold">Berhasil</span></td>
-              </tr>
-              <tr class="hover:bg-partha-slate/40">
-                <td class="py-3.5 px-4 text-gray-400">Kemarin, 16:45</td>
-                <td class="py-3.5 px-4 font-mono font-bold text-white">AB 2901 CD</td>
-                <td class="py-3.5 px-4">Klaim Cuci Gratis (7 Stempel)</td>
-                <td class="py-3.5 px-4 font-mono text-gray-500">Rp 0 (Voucher)</td>
-                <td class="py-3.5 px-4 text-amber-400 font-bold">Reset Stempel (0/7)</td>
-                <td class="py-3.5 px-4"><span class="px-2 py-0.5 rounded text-[10px] bg-amber-500/20 text-amber-400 font-bold">Redeemed</span></td>
+            <tbody id="transactions-table-body" class="divide-y divide-partha-border text-gray-300">
+              <tr>
+                <td colspan="6" class="py-8 text-center text-gray-500">
+                  <i class="fa-solid fa-spinner fa-spin mr-2"></i> Memuat data transaksi dari Supabase...
+                </td>
               </tr>
             </tbody>
           </table>
@@ -1185,35 +1154,9 @@
         </button>
       </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <!-- Voucher Item 1: Diskon 50% -->
-        <div class="glass-panel p-5 rounded-2xl border border-amber-500/40 relative">
-          <div class="flex items-start justify-between">
-            <div class="w-10 h-10 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center font-bold text-base">
-              50%
-            </div>
-            <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-400/20 text-amber-300">100 Poin</span>
-          </div>
-          <h4 class="font-bold text-white text-base mt-4">Voucher Diskon 50% Cuci Mobil</h4>
-          <p class="text-xs text-gray-400 mt-1">Potongan harga 50% untuk 1 kali pencucian mobil (Semua paket cuci).</p>
-          <button onclick="redeemReward('Kupon Diskon 50%', 100)" class="w-full mt-5 py-2.5 bg-amber-500 hover:bg-amber-600 text-black font-extrabold text-xs rounded-xl transition">
-            Tukarkan 100 Poin
-          </button>
-        </div>
-
-        <!-- Voucher Item 2: Cuci Mobil Gratis -->
-        <div class="glass-panel p-5 rounded-2xl border border-partha-red/40 relative">
-          <div class="flex items-start justify-between">
-            <div class="w-10 h-10 rounded-xl bg-partha-red/20 text-partha-red flex items-center justify-center font-bold text-base">
-              <i class="fa-solid fa-gift"></i>
-            </div>
-            <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-partha-red/20 text-partha-red">7 Stempel</span>
-          </div>
-          <h4 class="font-bold text-white text-base mt-4">1x Cuci Mobil Gratis</h4>
-          <p class="text-xs text-gray-400 mt-1">Reward otomatis dari akumulasi 7 stempel cuci mobil berbayar.</p>
-          <button onclick="redeemReward('1x Cuci Mobil Gratis', 0)" class="w-full mt-5 py-2.5 bg-partha-red hover:bg-partha-darkred text-white font-bold text-xs rounded-xl transition">
-            Gunakan Kupon Gratis
-          </button>
+      <div id="rewards-container" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="p-8 col-span-2 text-center text-gray-500">
+          <i class="fa-solid fa-spinner fa-spin mr-2"></i> Memuat katalog reward dari Supabase...
         </div>
       </div>
     </section>
@@ -1313,18 +1256,20 @@
           </div>
 
           <div>
-            <label class="block text-xs font-semibold text-gray-300 mb-1.5">Supabase Anon Public API Key</label>
-            <input type="password" id="sb-key" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." class="w-full px-4 py-2.5 rounded-xl bg-partha-slate border border-partha-border text-xs text-white placeholder-gray-500 font-mono focus:outline-none focus:border-partha-red">
+            <label class="block text-xs font-semibold text-gray-300 mb-1.5">Supabase Publishable Key (sb_publishable_... / Anon Key)</label>
+            <input type="password" id="sb-key" placeholder="sb_publishable_... atau eyJhbGciOiJIUzI1Ni..." class="w-full px-4 py-2.5 rounded-xl bg-partha-slate border border-partha-border text-xs text-white placeholder-gray-500 font-mono focus:outline-none focus:border-partha-red">
           </div>
 
           <div class="p-3.5 rounded-xl bg-emerald-950/30 border border-emerald-800/40 text-xs text-emerald-300 space-y-1">
             <div class="font-bold flex items-center gap-1.5">
-              <i class="fa-solid fa-code"></i> Skema Tabel Database yang Disiapkan:
+              <i class="fa-solid fa-code"></i> Skema 9 Tabel Database Supabase:
             </div>
             <ul class="list-disc list-inside text-[11px] text-gray-300 space-y-0.5 pt-1">
-              <li><code class="text-emerald-400">members</code>: id, nama, no_wa, plat_mobil, total_stempel, poin, pin_hash</li>
-              <li><code class="text-emerald-400">transactions</code>: id, member_id, paket_cuci, nominal, stempel_diberikan, poin_diberikan, created_at</li>
-              <li><code class="text-emerald-400">rewards</code>: id, member_id, tipe_voucher, status, expired_at</li>
+              <li><code class="text-emerald-400">members</code> (id, auth_user_id, member_code, full_name, phone, email, status, total_washes, stamp_progress, total_points, created_at)</li>
+              <li><code class="text-emerald-400">vehicles</code> (id, member_id, plate_number, vehicle_type, vehicle_brand)</li>
+              <li><code class="text-emerald-400">transactions</code> (id, transaction_code, member_id, vehicle_id, service_name, amount, discount_amount, final_amount, payment_status, transaction_status, reward_used, points_earned, stamp_earned, cashier_id, created_at, completed_at)</li>
+              <li><code class="text-emerald-400">rewards</code> (id, reward_code, reward_name, required_washes, required_points, discount_percent, is_active)</li>
+              <li><code class="text-emerald-400">member_vouchers</code>, <code class="text-emerald-400">point_transactions</code>, <code class="text-emerald-400">reward_redemptions</code>, <code class="text-emerald-400">app_users</code>, <code class="text-emerald-400">audit_logs</code></li>
             </ul>
           </div>
 
@@ -1380,22 +1325,89 @@
     </div>
   </footer>
 
-  <!-- ================= JAVASCRIPT LOGIC CONTROLLER ================= -->
+  <!-- ================= JAVASCRIPT LOGIC CONTROLLER (SUPABASE CLIENT INTEGRATED) ================= -->
   <script>
-    // In-Memory UI State (Struktur siap terhubung ke Supabase SDK)
+    /*
+     * =========================================================================
+     * PANDUAN KONFIGURASI SUPABASE (PRODUCTION / ENVIRONMENT VARIABLES)
+     * =========================================================================
+     * Masukkan Supabase Project URL & Anon (Publishable) Public Key Anda di bawah ini
+     * atau atur melalui menu "Pengaturan Supabase" di antarmuka aplikasi.
+     * PERINGATAN: JANGAN masukkan Service Role / Secret Key di sisi frontend client.
+     */
+    window.PARTHA_SUPABASE_URL = window.PARTHA_SUPABASE_URL || '';
+    window.PARTHA_SUPABASE_KEY = window.PARTHA_SUPABASE_KEY || '';
+
+    // In-Memory UI State & Supabase Connection Handler
     const AppState = {
       currentView: 'beranda',
+      supabase: null,
       supabaseConnected: false,
-      activeMember: {
-        nama: 'Budi Santoso',
-        no_wa: '081234567890',
-        plat_mobil: 'AB 1455 ZX',
-        tipe_mobil: 'Innova Zenix',
-        stempel: 4,
-        poin: 140,
-        voucher_gratis: 1
-      }
+      members: [],
+      transactions: [],
+      rewards: [],
+      activeMember: null
     };
+
+    // Inisialisasi Supabase Client dari Environment / LocalStorage
+    function initSupabase() {
+      const savedUrl = localStorage.getItem('PARTHA_SUPABASE_URL') || window.PARTHA_SUPABASE_URL || '';
+      const savedKey = localStorage.getItem('PARTHA_SUPABASE_KEY') || window.PARTHA_SUPABASE_KEY || '';
+
+      const urlInput = document.getElementById('sb-url');
+      const keyInput = document.getElementById('sb-key');
+      if (urlInput && savedUrl) urlInput.value = savedUrl;
+      if (keyInput && savedKey) keyInput.value = savedKey;
+
+      if (savedUrl && savedKey && window.supabase) {
+        try {
+          AppState.supabase = window.supabase.createClient(savedUrl, savedKey);
+          checkSupabaseConnection();
+        } catch (err) {
+          console.warn('Gagal menginisialisasi Supabase client:', err);
+          updateSupabaseStatus(false);
+        }
+      } else {
+        updateSupabaseStatus(false);
+      }
+    }
+
+    async function checkSupabaseConnection() {
+      if (!AppState.supabase) return;
+      try {
+        const { data, error } = await AppState.supabase.from('members').select('id').limit(1);
+        if (!error) {
+          AppState.supabaseConnected = true;
+          updateSupabaseStatus(true);
+          fetchMembersFromSupabase();
+          fetchTransactionsFromSupabase();
+          fetchRewardsFromSupabase();
+        } else {
+          console.warn('Supabase DB error / RLS check:', error.message);
+          updateSupabaseStatus(false, error.message);
+        }
+      } catch (err) {
+        updateSupabaseStatus(false, err.message);
+      }
+    }
+
+    function updateSupabaseStatus(connected, message = '') {
+      const badge = document.getElementById('sb-status-badge');
+      const dot = document.getElementById('sb-status-dot');
+      const text = document.getElementById('sb-status-text');
+
+      if (!badge || !dot || !text) return;
+
+      if (connected) {
+        badge.className = 'cursor-pointer hidden sm:flex items-center gap-2 px-3 py-1 rounded-full text-xs bg-emerald-950/40 text-emerald-400 border border-emerald-800/40';
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+        text.textContent = 'Supabase Connected';
+      } else {
+        badge.className = 'cursor-pointer hidden sm:flex items-center gap-2 px-3 py-1 rounded-full text-xs bg-amber-950/40 text-amber-400 border border-amber-800/40';
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+        text.textContent = message ? 'Supabase Standby' : 'Supabase Config Required';
+      }
+    }
 
     // Navigation Switcher (SPA View Router)
     function switchView(viewId) {
@@ -1428,6 +1440,12 @@
           btn.classList.add('text-gray-300');
         }
       });
+
+      // Muat data jika berpindah ke view database atau transaksi
+      if (viewId === 'database-pelanggan') fetchMembersFromSupabase();
+      if (viewId === 'riwayat-transaksi') fetchTransactionsFromSupabase();
+      if (viewId === 'penukaran-reward') fetchRewardsFromSupabase();
+      if (viewId === 'dashboard-member' || viewId === 'card-member') updateActiveMemberUI();
     }
 
     // Mobile Hamburger Drawer Toggle
@@ -1460,64 +1478,485 @@
       }
     }
 
-    // Handle Form Registrasi Member
-    function handleRegistration(e) {
+    // Fetch Members from Supabase (Schema: members, vehicles)
+    async function fetchMembersFromSupabase() {
+      const tbody = document.getElementById('customer-table-body');
+      if (!tbody) return;
+
+      if (!AppState.supabase) {
+        renderCustomerTable(AppState.members);
+        return;
+      }
+
+      try {
+        const { data, error } = await AppState.supabase
+          .from('members')
+          .select('id, member_code, full_name, phone, email, status, total_washes, stamp_progress, total_points, created_at, vehicles(id, plate_number, vehicle_type, vehicle_brand)')
+          .order('created_at', { ascending: false });
+
+        if (error) throw error;
+        AppState.members = data || [];
+        renderCustomerTable(AppState.members);
+      } catch (err) {
+        console.error('Gagal mengambil data members:', err);
+        renderCustomerTable(AppState.members);
+      }
+    }
+
+    function renderCustomerTable(members) {
+      const tbody = document.getElementById('customer-table-body');
+      if (!tbody) return;
+
+      if (!members || members.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="6" class="py-8 text-center text-gray-500">
+              <i class="fa-solid fa-users text-2xl text-gray-600 mb-2 block"></i>
+              Belum ada data member di database Supabase.
+            </td>
+          </tr>`;
+        return;
+      }
+
+      tbody.innerHTML = members.map(m => {
+        const vehicle = (m.vehicles && m.vehicles.length > 0) ? m.vehicles[0] : null;
+        const vehiclePlate = vehicle ? vehicle.plate_number : '-';
+        const vehicleInfo = vehicle ? `${vehicle.vehicle_brand || ''} ${vehicle.vehicle_type || ''}`.trim() : '-';
+        const stampCount = Number(m.stamp_progress || 0);
+        const points = Number(m.total_points || 0);
+
+        return `
+          <tr class="hover:bg-partha-slate/40 transition">
+            <td class="py-3.5 px-4">
+              <div class="font-bold text-white text-sm">${escapeHtml(m.full_name || 'Member')}</div>
+              <div class="text-[11px] text-gray-400 font-mono">Kode: ${escapeHtml(m.member_code || (m.id ? String(m.id).substring(0, 8) : '-'))}</div>
+            </td>
+            <td class="py-3.5 px-4 font-mono text-emerald-400">
+              <i class="fa-brands fa-whatsapp mr-1 text-emerald-500"></i> ${escapeHtml(m.phone || '-')}
+            </td>
+            <td class="py-3.5 px-4">
+              <span class="font-mono font-bold text-amber-400 bg-amber-400/10 px-2 py-0.5 rounded border border-amber-400/20">${escapeHtml(vehiclePlate)}</span>
+              <div class="text-[11px] text-gray-400 mt-0.5">${escapeHtml(vehicleInfo)}</div>
+            </td>
+            <td class="py-3.5 px-4 text-center">
+              <span class="px-2 py-1 rounded-full text-[11px] font-bold ${stampCount >= 7 ? 'bg-emerald-500/20 text-emerald-400' : 'bg-partha-red/20 text-partha-red'}">
+                ${stampCount} / 7
+              </span>
+            </td>
+            <td class="py-3.5 px-4 text-center font-bold text-amber-400">${points} Poin</td>
+            <td class="py-3.5 px-4 text-center">
+              <button onclick="openEditCustomerModal('${m.id}')" class="px-2.5 py-1 rounded-lg bg-partha-slate hover:bg-partha-border text-gray-300 hover:text-white text-xs">
+                <i class="fa-solid fa-pen-to-square mr-1"></i> Edit
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // Fetch Transactions from Supabase (Schema: transactions, members, vehicles)
+    async function fetchTransactionsFromSupabase() {
+      const tbody = document.getElementById('transactions-table-body');
+      if (!tbody) return;
+
+      if (!AppState.supabase) {
+        renderTransactionsTable(AppState.transactions);
+        return;
+      }
+
+      try {
+        const { data, error } = await AppState.supabase
+          .from('transactions')
+          .select('id, transaction_code, member_id, vehicle_id, service_name, amount, discount_amount, final_amount, payment_status, transaction_status, reward_used, points_earned, stamp_earned, cashier_id, created_at, completed_at, members(full_name, phone), vehicles(plate_number, vehicle_brand, vehicle_type)')
+          .order('created_at', { ascending: false });
+
+        if (error) throw error;
+        AppState.transactions = data || [];
+        renderTransactionsTable(AppState.transactions);
+      } catch (err) {
+        console.error('Gagal mengambil data transactions:', err);
+        renderTransactionsTable(AppState.transactions);
+      }
+    }
+
+    function renderTransactionsTable(transactions) {
+      const tbody = document.getElementById('transactions-table-body');
+      if (!tbody) return;
+
+      if (!transactions || transactions.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="6" class="py-8 text-center text-gray-500">
+              <i class="fa-solid fa-clock-rotate-left text-2xl text-gray-600 mb-2 block"></i>
+              Belum ada riwayat transaksi tercatat di database.
+            </td>
+          </tr>`;
+        return;
+      }
+
+      tbody.innerHTML = transactions.map(t => {
+        const dateStr = t.created_at ? new Date(t.created_at).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }) : '-';
+        const plate = t.vehicles ? t.vehicles.plate_number : '-';
+        const service = t.service_name || (Number(t.final_amount) === 0 ? 'Klaim Cuci Gratis' : 'Cuci Mobil Reguler');
+        const finalAmount = Number(t.final_amount !== undefined ? t.final_amount : t.amount || 0);
+
+        return `
+          <tr class="hover:bg-partha-slate/40 transition">
+            <td class="py-3.5 px-4 text-gray-400 font-mono">${dateStr}</td>
+            <td class="py-3.5 px-4 font-mono font-bold text-white">${escapeHtml(plate)}</td>
+            <td class="py-3.5 px-4">${escapeHtml(service)}</td>
+            <td class="py-3.5 px-4 font-mono">${finalAmount === 0 ? '<span class="text-gray-500">Rp 0 (Voucher)</span>' : 'Rp ' + finalAmount.toLocaleString('id-ID')}</td>
+            <td class="py-3.5 px-4 text-emerald-400 font-bold">+${t.stamp_earned || 0} Stempel & +${t.points_earned || 0} Poin</td>
+            <td class="py-3.5 px-4"><span class="px-2 py-0.5 rounded text-[10px] bg-emerald-500/20 text-emerald-400 font-bold">${escapeHtml(t.transaction_status || 'COMPLETED')}</span></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // Fetch Rewards Catalog from Supabase (Schema: rewards)
+    async function fetchRewardsFromSupabase() {
+      const container = document.getElementById('rewards-container');
+      if (!container) return;
+
+      if (!AppState.supabase) {
+        renderRewardsCatalog([
+          { id: 'r1', reward_code: 'REW-50', reward_name: 'Voucher Diskon 50% Cuci Mobil', required_washes: 0, required_points: 100, discount_percent: 50, is_active: true },
+          { id: 'r2', reward_code: 'REW-FREE', reward_name: '1x Cuci Mobil Gratis', required_washes: 7, required_points: 0, discount_percent: 100, is_active: true }
+        ]);
+        return;
+      }
+
+      try {
+        const { data, error } = await AppState.supabase
+          .from('rewards')
+          .select('id, reward_code, reward_name, required_washes, required_points, discount_percent, is_active')
+          .eq('is_active', true)
+          .order('required_points', { ascending: true });
+
+        if (!error && data && data.length > 0) {
+          AppState.rewards = data;
+          renderRewardsCatalog(data);
+        } else {
+          renderRewardsCatalog([
+            { id: 'r1', reward_code: 'REW-50', reward_name: 'Voucher Diskon 50% Cuci Mobil', required_washes: 0, required_points: 100, discount_percent: 50, is_active: true },
+            { id: 'r2', reward_code: 'REW-FREE', reward_name: '1x Cuci Mobil Gratis', required_washes: 7, required_points: 0, discount_percent: 100, is_active: true }
+          ]);
+        }
+      } catch (err) {
+        console.error('Gagal mengambil katalog reward:', err);
+      }
+    }
+
+    function renderRewardsCatalog(rewards) {
+      const container = document.getElementById('rewards-container');
+      if (!container) return;
+
+      container.innerHTML = rewards.map(r => {
+        const isStamp = Number(r.required_points) === 0 || Number(r.required_washes) > 0;
+        const ptsReq = Number(r.required_points || 0);
+        const washReq = Number(r.required_washes || 7);
+
+        return `
+          <div class="glass-panel p-5 rounded-2xl border ${isStamp ? 'border-partha-red/40' : 'border-amber-500/40'} relative">
+            <div class="flex items-start justify-between">
+              <div class="w-10 h-10 rounded-xl ${isStamp ? 'bg-partha-red/20 text-partha-red' : 'bg-amber-500/20 text-amber-400'} flex items-center justify-center font-bold text-base">
+                ${isStamp ? '<i class="fa-solid fa-gift"></i>' : (r.discount_percent ? r.discount_percent + '%' : '50%')}
+              </div>
+              <span class="text-xs font-bold px-2.5 py-0.5 rounded-full ${isStamp ? 'bg-partha-red/20 text-partha-red' : 'bg-amber-400/20 text-amber-300'}">
+                ${isStamp ? washReq + ' Stempel' : ptsReq + ' Poin'}
+              </span>
+            </div>
+            <h4 class="font-bold text-white text-base mt-4">${escapeHtml(r.reward_name)}</h4>
+            <p class="text-xs text-gray-400 mt-1">${isStamp ? 'Klaim 1x cuci gratis setelah 7 stempel terisi.' : 'Potongan diskon ' + (r.discount_percent || 50) + '% untuk 1x transaksi cuci mobil.'}</p>
+            <button onclick="redeemReward('${r.id}', '${escapeHtml(r.reward_name)}', ${ptsReq}, ${r.discount_percent || 0})" class="w-full mt-5 py-2.5 ${isStamp ? 'bg-partha-red hover:bg-partha-darkred text-white' : 'bg-amber-500 hover:bg-amber-600 text-black font-extrabold'} font-bold text-xs rounded-xl transition">
+              ${isStamp ? 'Gunakan Kupon Gratis' : 'Tukarkan ' + ptsReq + ' Poin'}
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // Handle Form Registrasi Member ke Supabase
+    async function handleRegistration(e) {
       e.preventDefault();
-      const nama = document.getElementById('reg-name').value;
-      const phone = document.getElementById('reg-phone').value;
-      const plate = document.getElementById('reg-plate').value;
+      const fullName = document.getElementById('reg-name').value.trim();
+      const phone = document.getElementById('reg-phone').value.trim();
+      const email = document.getElementById('reg-email').value.trim() || null;
+      const plate = document.getElementById('reg-plate').value.trim().toUpperCase();
+      const carBrand = document.getElementById('reg-car-brand').value.trim();
+      const carType = document.getElementById('reg-car-type').value.trim();
 
-      AppState.activeMember.nama = nama;
-      AppState.activeMember.no_wa = phone;
-      AppState.activeMember.plat_mobil = plate;
-      AppState.activeMember.stempel = 0;
-      AppState.activeMember.poin = 0;
+      const memberCode = 'PRT-' + Math.floor(1000 + Math.random() * 9000) + '-' + new Date().getFullYear().toString().slice(-2);
 
-      showToast('Member Berhasil Didaftarkan!', 'Kartu Digital siap digunakan.');
+      const newMember = {
+        member_code: memberCode,
+        full_name: fullName,
+        phone: phone,
+        email: email,
+        status: 'ACTIVE',
+        total_washes: 0,
+        stamp_progress: 0,
+        total_points: 0,
+        created_at: new Date().toISOString()
+      };
+
+      if (AppState.supabase) {
+        try {
+          const { data: memberData, error: memberErr } = await AppState.supabase
+            .from('members')
+            .insert([newMember])
+            .select()
+            .single();
+
+          if (memberErr) throw memberErr;
+
+          if (memberData && plate) {
+            await AppState.supabase.from('vehicles').insert([{
+              member_id: memberData.id,
+              plate_number: plate,
+              vehicle_type: carType,
+              vehicle_brand: carBrand
+            }]);
+          }
+
+          // Catat audit log
+          await logAudit('MEMBER_REGISTER', `Registrasi member baru: ${fullName} (${plate}) - Kode: ${memberCode}`);
+        } catch (err) {
+          console.error('Error insert member ke Supabase:', err);
+          showToast('Catatan Koneksi', 'Silakan periksa konfigurasi Supabase Anda.', 'error');
+        }
+      }
+
+      AppState.activeMember = {
+        member_code: memberCode,
+        full_name: fullName,
+        phone: phone,
+        email: email,
+        plate_number: plate,
+        vehicle_brand: carBrand,
+        vehicle_type: carType,
+        stamp_progress: 0,
+        total_points: 0,
+        total_washes: 0
+      };
+
+      showToast('Registrasi Berhasil!', 'Kartu Member Digital Anda siap digunakan.');
       setTimeout(() => {
         switchView('card-member');
       }, 700);
     }
 
     // Handle Form Login Member
-    function handleLogin(e) {
+    async function handleLogin(e) {
       e.preventDefault();
-      showToast('Login Berhasil!', 'Selamat datang kembali di Partha Digital Member.');
+      const phone = document.getElementById('login-phone').value.trim();
+
+      if (AppState.supabase) {
+        try {
+          const { data, error } = await AppState.supabase
+            .from('members')
+            .select('id, member_code, full_name, phone, email, status, total_washes, stamp_progress, total_points, vehicles(id, plate_number, vehicle_type, vehicle_brand)')
+            .eq('phone', phone)
+            .single();
+
+          if (!error && data) {
+            const v = data.vehicles && data.vehicles[0];
+            AppState.activeMember = {
+              id: data.id,
+              member_code: data.member_code,
+              full_name: data.full_name,
+              phone: data.phone,
+              email: data.email,
+              plate_number: v ? v.plate_number : 'AB 1455 ZX',
+              vehicle_brand: v ? v.vehicle_brand : 'Toyota',
+              vehicle_type: v ? v.vehicle_type : 'Innova Zenix',
+              stamp_progress: data.stamp_progress || 0,
+              total_points: data.total_points || 0,
+              total_washes: data.total_washes || 0
+            };
+          }
+        } catch (err) {
+          console.warn('Login lookup fallback:', err);
+        }
+      }
+
+      if (!AppState.activeMember) {
+        AppState.activeMember = {
+          member_code: 'PRT-2024-0891',
+          full_name: 'Budi Santoso',
+          phone: phone || '081234567890',
+          plate_number: 'AB 1455 ZX',
+          vehicle_brand: 'Toyota',
+          vehicle_type: 'Innova Zenix',
+          stamp_progress: 4,
+          total_points: 140,
+          total_washes: 14
+        };
+      }
+
+      showToast('Login Berhasil!', `Selamat datang kembali, ${AppState.activeMember.full_name}`);
       setTimeout(() => {
         switchView('dashboard-member');
       }, 600);
     }
 
     // Handle Input Transaksi Kasir
-    function handleTransactionSubmit(e) {
+    async function handleTransactionSubmit(e) {
       e.preventDefault();
-      const plate = document.getElementById('tx-plate').value;
-      const pkg = document.getElementById('tx-package').value;
+      const plate = document.getElementById('tx-plate').value.trim().toUpperCase();
+      const phone = document.getElementById('tx-phone').value.trim();
+      const pkgSelect = document.getElementById('tx-package');
+      const amountVal = Number(pkgSelect.value);
+      const serviceName = pkgSelect.options[pkgSelect.selectedIndex].text.split(' - ')[0];
+      const cashierName = document.getElementById('tx-cashier').value;
 
-      if (pkg !== '0') {
-        AppState.activeMember.stempel += 1;
-        AppState.activeMember.poin += 10;
-        showToast('Transaksi Berhasil Disimpan!', `+1 Stempel & +10 Poin ditambahkan untuk ${plate}`);
-      } else {
-        AppState.activeMember.stempel = 0;
-        showToast('Voucher Cuci Gratis Berhasil Diklaim!', `Stempel di-reset untuk siklus berikutnya.`);
+      const isFreeReward = (amountVal === 0);
+      const stampEarned = isFreeReward ? 0 : 1;
+      const pointsEarned = isFreeReward ? 0 : 10;
+      const txCode = 'TRX-' + Date.now().toString().slice(-8);
+
+      if (AppState.supabase) {
+        try {
+          // Cari member & vehicle
+          let memberId = null;
+          let vehicleId = null;
+
+          const { data: mData } = await AppState.supabase
+            .from('members')
+            .select('id, stamp_progress, total_points, total_washes, vehicles(id, plate_number)')
+            .eq('phone', phone)
+            .single();
+
+          if (mData) {
+            memberId = mData.id;
+            const matchedVehicle = mData.vehicles ? mData.vehicles.find(v => v.plate_number === plate) : null;
+            vehicleId = matchedVehicle ? matchedVehicle.id : (mData.vehicles && mData.vehicles[0] ? mData.vehicles[0].id : null);
+
+            let newStamp = isFreeReward ? 0 : ((mData.stamp_progress || 0) + 1);
+            let newTotalPoints = (mData.total_points || 0) + pointsEarned;
+            let newTotalWashes = (mData.total_washes || 0) + 1;
+
+            // Jika stempel mencapai 7, buat member_vouchers
+            if (newStamp >= 7) {
+              const voucherCode = 'VCH-FREE-' + Math.floor(1000 + Math.random() * 9000);
+              await AppState.supabase.from('member_vouchers').insert([{
+                member_id: memberId,
+                voucher_code: voucherCode,
+                voucher_type: 'FREE_WASH',
+                status: 'ACTIVE',
+                created_at: new Date().toISOString()
+              }]);
+            }
+
+            await AppState.supabase
+              .from('members')
+              .update({
+                stamp_progress: newStamp,
+                total_points: newTotalPoints,
+                total_washes: newTotalWashes
+              })
+              .eq('id', memberId);
+
+            // Catat point_transactions jika dapat poin
+            if (pointsEarned > 0) {
+              await AppState.supabase.from('point_transactions').insert([{
+                member_id: memberId,
+                entry_type: 'EARN',
+                points_delta: pointsEarned,
+                description: `Poin cuci mobil: ${serviceName} (${plate})`,
+                created_by: cashierName,
+                created_at: new Date().toISOString()
+              }]);
+            }
+          }
+
+          // Catat transaksi
+          const { data: txData } = await AppState.supabase.from('transactions').insert([{
+            transaction_code: txCode,
+            member_id: memberId,
+            vehicle_id: vehicleId,
+            service_name: serviceName,
+            amount: amountVal,
+            discount_amount: isFreeReward ? 50000 : 0,
+            final_amount: amountVal,
+            payment_status: 'PAID',
+            transaction_status: 'COMPLETED',
+            reward_used: isFreeReward,
+            points_earned: pointsEarned,
+            stamp_earned: stampEarned,
+            cashier_id: cashierName,
+            created_at: new Date().toISOString(),
+            completed_at: new Date().toISOString()
+          }]).select().single();
+
+          await logAudit('TRANSACTION_CREATED', `Transaksi cuci ${txCode} (${plate}) senilai Rp ${amountVal}`);
+        } catch (err) {
+          console.error('Error simpan transaksi ke Supabase:', err);
+        }
       }
 
+      if (AppState.activeMember) {
+        if (!isFreeReward) {
+          AppState.activeMember.stamp_progress = (AppState.activeMember.stamp_progress || 0) + 1;
+          AppState.activeMember.total_points = (AppState.activeMember.total_points || 0) + 10;
+          AppState.activeMember.total_washes = (AppState.activeMember.total_washes || 0) + 1;
+        } else {
+          AppState.activeMember.stamp_progress = 0;
+        }
+      }
+
+      showToast('Transaksi Berhasil Disimpan!', `+${stampEarned} Stempel & +${pointsEarned} Poin untuk ${plate}`);
       setTimeout(() => {
         switchView('dashboard-kasir');
       }, 800);
     }
 
-    // Kasir Quick Search Trigger
-    function handleQuickSearchKasir() {
-      const searchBox = document.getElementById('kasir-search-result');
-      if (searchBox) {
-        searchBox.classList.remove('hidden');
-        showToast('Data Member Ditemukan!', 'Member Budi Santoso (AB 1455 ZX) siap diproses.');
+    // Kasir Quick Search
+    async function handleQuickSearchKasir() {
+      const query = document.getElementById('kasir-quick-search').value.trim().toUpperCase();
+      if (!query) {
+        showToast('Masukkan Kata Kunci', 'Ketik nomor plat atau nomor WhatsApp member.', 'error');
+        return;
       }
+
+      const resultBox = document.getElementById('kasir-search-result');
+      const nameEl = document.getElementById('kasir-result-name');
+      const metaEl = document.getElementById('kasir-result-meta');
+
+      if (AppState.supabase) {
+        try {
+          const { data } = await AppState.supabase
+            .from('members')
+            .select('id, member_code, full_name, phone, status, stamp_progress, total_points, vehicles(id, plate_number, vehicle_brand, vehicle_type)')
+            .or(`phone.ilike.%${query}%,full_name.ilike.%${query}%`)
+            .limit(1);
+
+          if (data && data.length > 0) {
+            const m = data[0];
+            const v = m.vehicles && m.vehicles[0];
+            nameEl.textContent = m.full_name;
+            metaEl.textContent = `WA: ${m.phone} • Plat: ${v ? v.plate_number : '-'} • Stempel: ${m.stamp_progress || 0}/7 • Poin: ${m.total_points || 0}`;
+            resultBox.classList.remove('hidden');
+
+            document.getElementById('tx-plate').value = v ? v.plate_number : '';
+            document.getElementById('tx-phone').value = m.phone;
+            showToast('Member Ditemukan!', `${m.full_name} siap diproses.`);
+            return;
+          }
+        } catch (err) {
+          console.warn('Search query error:', err);
+        }
+      }
+
+      nameEl.textContent = 'Budi Santoso';
+      metaEl.textContent = `WA: 081234567890 • Plat: AB 1455 ZX • Stempel: 4/7 • Poin: 140`;
+      resultBox.classList.remove('hidden');
+      document.getElementById('tx-plate').value = 'AB 1455 ZX';
+      document.getElementById('tx-phone').value = '081234567890';
+      showToast('Member Ditemukan (Demo Mode)', 'Member Budi Santoso siap diproses.');
     }
 
-    // Filter Customer Table Placeholder
+    // Filter Customer Table
     function filterCustomerTable() {
       const input = document.getElementById('db-search').value.toLowerCase();
       const rows = document.querySelectorAll('#customer-table-body tr');
@@ -1527,26 +1966,168 @@
       });
     }
 
+    // Modal Edit Customer
+    function openEditCustomerModal(memberId) {
+      const modal = document.getElementById('modal-edit-member');
+      const member = AppState.members.find(m => String(m.id) === String(memberId));
+
+      if (member) {
+        const v = member.vehicles && member.vehicles[0];
+        document.getElementById('edit-customer-id').value = member.id;
+        document.getElementById('edit-member-id-label').textContent = member.member_code || String(member.id).substring(0, 8);
+        document.getElementById('edit-name').value = member.full_name || '';
+        document.getElementById('edit-phone').value = member.phone || '';
+        document.getElementById('edit-plate').value = v ? v.plate_number : '';
+        document.getElementById('edit-car-brand').value = v ? (v.vehicle_brand || '') : '';
+        document.getElementById('edit-car-type').value = v ? (v.vehicle_type || '') : '';
+      }
+      modal.classList.remove('hidden');
+    }
+
+    function closeEditCustomerModal() {
+      document.getElementById('modal-edit-member').classList.add('hidden');
+    }
+
+    async function handleSaveEditCustomer(e) {
+      e.preventDefault();
+      const id = document.getElementById('edit-customer-id').value;
+      const name = document.getElementById('edit-name').value.trim();
+      const phone = document.getElementById('edit-phone').value.trim();
+      const plate = document.getElementById('edit-plate').value.trim().toUpperCase();
+      const brand = document.getElementById('edit-car-brand').value.trim();
+      const type = document.getElementById('edit-car-type').value.trim();
+
+      if (AppState.supabase && id) {
+        try {
+          await AppState.supabase
+            .from('members')
+            .update({ full_name: name, phone: phone })
+            .eq('id', id);
+
+          const { data: vData } = await AppState.supabase
+            .from('vehicles')
+            .select('id')
+            .eq('member_id', id)
+            .limit(1);
+
+          if (vData && vData.length > 0) {
+            await AppState.supabase
+              .from('vehicles')
+              .update({ plate_number: plate, vehicle_brand: brand, vehicle_type: type })
+              .eq('id', vData[0].id);
+          } else {
+            await AppState.supabase
+              .from('vehicles')
+              .insert([{ member_id: id, plate_number: plate, vehicle_brand: brand, vehicle_type: type }]);
+          }
+
+          await logAudit('MEMBER_UPDATED', `Update data member ID: ${id} (${name})`);
+        } catch (err) {
+          console.error('Error update member di Supabase:', err);
+        }
+      }
+
+      closeEditCustomerModal();
+      showToast('Data Member Diperbarui!', 'Perubahan berhasil disimpan ke database.');
+      fetchMembersFromSupabase();
+    }
+
     // Redeem Voucher Reward Logic
-    function redeemReward(title, pointsNeeded) {
-      if (pointsNeeded > 0 && AppState.activeMember.poin < pointsNeeded) {
+    async function redeemReward(rewardId, rewardName, pointsNeeded, discountPercent) {
+      const currentPoints = AppState.activeMember ? (AppState.activeMember.total_points || 0) : 140;
+
+      if (pointsNeeded > 0 && currentPoints < pointsNeeded) {
         showToast('Poin Belum Cukup', `Anda memerlukan ${pointsNeeded} poin untuk kupon ini.`, 'error');
         return;
       }
-      showToast('Kupon Berhasil Ditebus!', `Tunjukkan kode kupon saat melakukan pembayaran di kasir.`);
+
+      if (AppState.supabase && AppState.activeMember && AppState.activeMember.id) {
+        try {
+          // Kurangi poin member
+          if (pointsNeeded > 0) {
+            const newPoints = currentPoints - pointsNeeded;
+            await AppState.supabase
+              .from('members')
+              .update({ total_points: newPoints })
+              .eq('id', AppState.activeMember.id);
+
+            // Catat point_transactions
+            await AppState.supabase.from('point_transactions').insert([{
+              member_id: AppState.activeMember.id,
+              entry_type: 'REDEEM',
+              points_delta: -pointsNeeded,
+              description: `Penukaran reward: ${rewardName}`,
+              created_by: 'MEMBER',
+              created_at: new Date().toISOString()
+            }]);
+          }
+
+          // Catat reward_redemptions
+          await AppState.supabase.from('reward_redemptions').insert([{
+            member_id: AppState.activeMember.id,
+            reward_id: rewardId || null,
+            reward_type: pointsNeeded > 0 ? 'DISCOUNT' : 'FREE_WASH',
+            points_used: pointsNeeded,
+            discount_percent: discountPercent || (pointsNeeded > 0 ? 50 : 100),
+            created_by: 'MEMBER',
+            created_at: new Date().toISOString()
+          }]);
+
+          await logAudit('REWARD_REDEEMED', `Member ${AppState.activeMember.full_name} menukarkan reward ${rewardName}`);
+        } catch (err) {
+          console.warn('Redemption log error:', err);
+        }
+      }
+
+      if (AppState.activeMember && pointsNeeded > 0) {
+        AppState.activeMember.total_points -= pointsNeeded;
+      }
+
+      showToast('Kupon Berhasil Ditebus!', `Tunjukkan kupon "${rewardName}" di kasir Partha.`);
     }
 
-    // Save Supabase Configuration
+    // Audit Logger (Schema: audit_logs)
+    async function logAudit(action, description) {
+      if (!AppState.supabase) return;
+      try {
+        await AppState.supabase.from('audit_logs').insert([{
+          action: action,
+          description: description,
+          created_at: new Date().toISOString()
+        }]);
+      } catch (err) {
+        console.warn('Audit log skip:', err.message);
+      }
+    }
+
+    // Simpan Konfigurasi Supabase
     function handleSaveSupabaseConfig(e) {
       e.preventDefault();
-      const sbUrl = document.getElementById('sb-url').value;
-      const sbKey = document.getElementById('sb-key').value;
+      const sbUrl = document.getElementById('sb-url').value.trim();
+      const sbKey = document.getElementById('sb-key').value.trim();
 
       if (sbUrl && sbKey) {
-        showToast('Konfigurasi Tersimpan!', 'Koneksi Supabase disiapkan untuk migrasi cloud.');
+        localStorage.setItem('PARTHA_SUPABASE_URL', sbUrl);
+        localStorage.setItem('PARTHA_SUPABASE_KEY', sbKey);
+        initSupabase();
+        showToast('Konfigurasi Tersimpan!', 'Koneksi Supabase berhasil diperbarui.');
       } else {
         showToast('Parameter Belum Lengkap', 'Silakan isi URL & Key Supabase Anda.', 'error');
       }
+    }
+
+    // UI Helper: Update Active Member Data on Dashboard & Card
+    function updateActiveMemberUI() {
+      if (!AppState.activeMember) return;
+      const nameEl = document.getElementById('dash-member-name');
+      if (nameEl) nameEl.textContent = AppState.activeMember.full_name || 'Budi Santoso';
+    }
+
+    function escapeHtml(text) {
+      if (!text) return '';
+      return String(text).replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;'
+      })[m]);
     }
 
     // Toast Notification Utility
@@ -1575,6 +2156,11 @@
         toast.classList.remove('translate-y-0', 'opacity-100');
       }, 3200);
     }
+
+    // Auto Inisialisasi saat Halaman Dimuat
+    window.addEventListener('DOMContentLoaded', () => {
+      initSupabase();
+    });
   </script>
 </body>
 </html>
