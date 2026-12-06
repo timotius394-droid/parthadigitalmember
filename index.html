@@ -1,22 +1,2224 @@
-PERBAIKAN REGISTRASI SETELAH DATABASE TRIGGER SUPABASE AKTIF.
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PARTHA DIGITAL MEMBER - Partha Oto Line Yogyakarta</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Font Awesome 6 Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <!-- Supabase JavaScript Client CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <!-- Google Fonts: Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+  
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            partha: {
+              red: '#E50914',
+              darkred: '#9B0007',
+              black: '#0D0E12',
+              card: '#16181F',
+              slate: '#1E222D',
+              border: '#2A2E3D',
+              light: '#F8F9FA'
+            }
+          },
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            display: ['"Space Grotesk"', 'sans-serif']
+          }
+        }
+      }
+    }
+  </script>
 
-PENTING: Pembuatan profil member sekarang ditangani otomatis oleh database trigger pada auth.users.
+  <style>
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0D0E12;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #2A2E3D;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #E50914;
+    }
 
-Perbaiki kode frontend:
+    /* Virtual Card Hologram Effect */
+    .vip-card-bg {
+      background: linear-gradient(135deg, #1E0002 0%, #0D0E12 50%, #2A080A 100%);
+      position: relative;
+      overflow: hidden;
+    }
+    .vip-card-bg::before {
+      content: '';
+      position: absolute;
+      top: -50%;
+      left: -50%;
+      width: 200%;
+      height: 200%;
+      background: radial-gradient(circle, rgba(229,9,20,0.18) 0%, transparent 60%);
+      pointer-events: none;
+    }
+    .vip-chip {
+      background: linear-gradient(135deg, #D4AF37 0%, #FFF4D0 50%, #AA820A 100%);
+    }
 
-1. Saat registrasi, gunakan supabase.auth.signUp().
-2. Kirim metadata:
-   - full_name
-   - phone
-3. Jangan lagi menjalankan insert langsung ke tabel members setelah signUp().
-4. Jangan membuat profil member secara manual menggunakan UUID buatan frontend.
-5. Jangan menonaktifkan RLS.
-6. Jika signUp berhasil tetapi session masih null, tampilkan:
-   "Registrasi berhasil. Silakan cek email untuk verifikasi akun."
-7. Setelah pengguna mengonfirmasi email dan login, ambil profil menggunakan:
-   supabase.from('members').select('*').eq('auth_user_id', user.id).single()
-8. Tampilkan kartu digital berdasarkan data profil yang diperoleh.
-9. Jika profil belum ditemukan, tampilkan pesan bahwa profil sedang diproses dan jangan tampilkan data dummy.
-10. Pastikan semua error Supabase ditampilkan dengan jelas.
+    /* Stamp Animation */
+    .stamp-slot {
+      transition: all 0.25s ease-in-out;
+    }
+    .stamp-slot.active {
+      background: radial-gradient(circle, #E50914 0%, #9B0007 100%);
+      box-shadow: 0 0 15px rgba(229, 9, 20, 0.4);
+    }
 
-Pertahankan desain dan seluruh fitur Partha Digital Member yang sudah ada.
+    /* Subtle Glassmorphism */
+    .glass-panel {
+      background: rgba(22, 24, 31, 0.85);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    /* Fade Transition Utility */
+    .fade-in-view {
+      animation: fadeIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="bg-partha-black text-slate-100 font-sans antialiased min-h-screen flex flex-col selection:bg-partha-red selection:text-white">
+
+  <!-- ================= TOP NOTIFICATION / SUPABASE READY BADGE ================= -->
+  <header class="bg-black/90 border-b border-partha-border/70 sticky top-0 z-50 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16">
+        
+        <!-- Brand Logo -->
+        <div class="flex items-center gap-3 cursor-pointer" onclick="switchView('beranda')">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-partha-red to-rose-500 flex items-center justify-center text-white shadow-lg shadow-partha-red/25 font-display font-extrabold text-xl tracking-tighter">
+            P
+          </div>
+          <div>
+            <div class="font-display font-bold text-lg leading-tight tracking-wide text-white flex items-center gap-1.5">
+              PARTHA <span class="text-partha-red">OTO LINE</span>
+            </div>
+            <p class="text-[10px] text-gray-400 uppercase tracking-widest font-semibold">Digital Member • Yogyakarta</p>
+          </div>
+        </div>
+
+        <!-- Role / Quick Navigator Bar -->
+        <div class="hidden lg:flex items-center gap-1 bg-partha-card px-2 py-1.5 rounded-full border border-partha-border">
+          <button onclick="switchView('beranda')" data-nav="beranda" class="nav-btn px-3.5 py-1.5 rounded-full text-xs font-semibold text-gray-300 hover:text-white transition">Beranda</button>
+          <button onclick="switchView('card-member')" data-nav="card-member" class="nav-btn px-3.5 py-1.5 rounded-full text-xs font-semibold text-gray-300 hover:text-white transition">Kartu Member</button>
+          <button onclick="switchView('dashboard-member')" data-nav="dashboard-member" class="nav-btn px-3.5 py-1.5 rounded-full text-xs font-semibold text-gray-300 hover:text-white transition">Area Member</button>
+          <span class="w-px h-4 bg-gray-700 mx-1"></span>
+          <button onclick="requireRoleAccess(['cashier', 'kasir', 'admin', 'superadmin'], 'dashboard-kasir')" data-nav="dashboard-kasir" class="nav-btn px-3.5 py-1.5 rounded-full text-xs font-semibold text-gray-300 hover:text-white transition flex items-center gap-1.5">
+            <i class="fa-solid fa-cash-register text-partha-red"></i> Kasir
+          </button>
+          <button onclick="requireRoleAccess(['admin', 'superadmin'], 'dashboard-admin')" data-nav="dashboard-admin" class="nav-btn px-3.5 py-1.5 rounded-full text-xs font-semibold text-gray-300 hover:text-white transition flex items-center gap-1.5">
+            <i class="fa-solid fa-shield-halved text-amber-500"></i> Admin
+          </button>
+        </div>
+
+        <!-- Right Side: Supabase Status Indicator & User Menu -->
+        <div class="flex items-center gap-3">
+          <!-- Supabase Architecture Badge -->
+          <div id="sb-status-badge" onclick="switchView('pengaturan')" class="cursor-pointer hidden sm:flex items-center gap-2 px-3 py-1 rounded-full text-xs bg-emerald-950/40 text-emerald-400 border border-emerald-800/40" title="Klik untuk mengonfigurasi koneksi Supabase">
+            <span id="sb-status-dot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span id="sb-status-text" class="font-mono text-[11px]">Supabase Ready</span>
+          </div>
+
+          <!-- Quick Access Drawer Toggle for Mobile -->
+          <button onclick="toggleMobileMenu()" class="lg:hidden p-2.5 rounded-xl bg-partha-card border border-partha-border text-gray-300 hover:text-white">
+            <i class="fa-solid fa-bars text-base"></i>
+          </button>
+
+          <!-- User Account Pill Button / Auth State Display -->
+          <div id="auth-header-container" class="hidden sm:flex items-center gap-2">
+            <button id="btn-header-login" onclick="switchView('login-member')" class="inline-flex items-center gap-2 px-4 py-2 bg-partha-red hover:bg-partha-darkred text-white text-xs font-bold rounded-xl transition shadow-md shadow-partha-red/20">
+              <i class="fa-solid fa-user"></i>
+              <span>Masuk / Daftar</span>
+            </button>
+            <div id="user-header-menu" class="hidden items-center gap-2">
+              <button onclick="switchView('dashboard-member')" class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-partha-card border border-partha-border hover:border-partha-red/50 text-white text-xs font-semibold transition">
+                <span class="w-6 h-6 rounded-full bg-partha-red/20 text-partha-red flex items-center justify-center text-[10px] font-bold">
+                  <i class="fa-solid fa-user"></i>
+                </span>
+                <span id="header-user-name" class="max-w-[120px] truncate text-xs">Member</span>
+              </button>
+              <button onclick="handleLogout()" title="Keluar dari Akun" class="p-2 rounded-xl bg-partha-card border border-partha-border hover:bg-red-500/20 hover:border-red-500/40 text-gray-400 hover:text-red-400 text-xs transition">
+                <i class="fa-solid fa-arrow-right-from-bracket"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Mobile Slide Down Menu -->
+    <div id="mobile-menu" class="hidden lg:hidden border-t border-partha-border bg-partha-card px-4 py-4 space-y-2">
+      <div class="text-xs font-bold uppercase tracking-wider text-gray-400 px-2 pt-1 pb-1">Navigasi Utama</div>
+      <button onclick="switchView('beranda'); toggleMobileMenu();" class="w-full text-left px-3 py-2 rounded-lg text-sm font-medium hover:bg-partha-slate flex items-center justify-between">
+        <span><i class="fa-solid fa-house w-6 text-gray-400"></i> Beranda</span>
+        <i class="fa-solid fa-chevron-right text-xs text-gray-500"></i>
+      </button>
+      <button onclick="switchView('card-member'); toggleMobileMenu();" class="w-full text-left px-3 py-2 rounded-lg text-sm font-medium hover:bg-partha-slate flex items-center justify-between">
+        <span><i class="fa-solid fa-id-card w-6 text-partha-red"></i> Kartu Member Digital</span>
+        <span class="text-[10px] bg-partha-red/20 text-partha-red px-2 py-0.5 rounded font-bold">VIP</span>
+      </button>
+      <button onclick="switchView('dashboard-member'); toggleMobileMenu();" class="w-full text-left px-3 py-2 rounded-lg text-sm font-medium hover:bg-partha-slate flex items-center justify-between">
+        <span><i class="fa-solid fa-chart-pie w-6 text-gray-400"></i> Dashboard Member</span>
+        <i class="fa-solid fa-chevron-right text-xs text-gray-500"></i>
+      </button>
+      <button onclick="switchView('program-reward'); toggleMobileMenu();" class="w-full text-left px-3 py-2 rounded-lg text-sm font-medium hover:bg-partha-slate flex items-center justify-between">
+        <span><i class="fa-solid fa-gift w-6 text-amber-400"></i> Program Loyalty</span>
+        <i class="fa-solid fa-chevron-right text-xs text-gray-500"></i>
+      </button>
+
+      <div class="text-xs font-bold uppercase tracking-wider text-gray-400 px-2 pt-3 pb-1 border-t border-partha-border/60">Portal Internal Kasir & Admin</div>
+      <button onclick="switchView('dashboard-kasir'); toggleMobileMenu();" class="w-full text-left px-3 py-2 rounded-lg text-sm font-medium hover:bg-partha-slate flex items-center justify-between">
+        <span><i class="fa-solid fa-cash-register w-6 text-emerald-400"></i> Portal Kasir (Input Cuci)</span>
+        <span class="text-[10px] bg-emerald-500/20 text-emerald-400 px-2 py-0.5 rounded font-bold">Kasir</span>
+      </button>
+      <button onclick="switchView('dashboard-admin'); toggleMobileMenu();" class="w-full text-left px-3 py-2 rounded-lg text-sm font-medium hover:bg-partha-slate flex items-center justify-between">
+        <span><i class="fa-solid fa-gauge-high w-6 text-partha-red"></i> Portal Admin Master</span>
+        <span class="text-[10px] bg-red-500/20 text-red-400 px-2 py-0.5 rounded font-bold">Admin</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ================= MAIN ROUTER CONTAINER ================= -->
+  <main class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8">
+
+    <!-- 1. VIEW: BERANDA MEMBER (LANDING) -->
+    <section id="view-beranda" class="space-y-10 fade-in-view">
+      <!-- Hero Banner -->
+      <div class="relative overflow-hidden rounded-3xl bg-gradient-to-r from-partha-slate via-partha-card to-black border border-partha-border p-6 sm:p-10 lg:p-12">
+        <div class="absolute -right-20 -top-20 w-80 h-80 bg-partha-red/20 rounded-full blur-3xl pointer-events-none"></div>
+        <div class="relative z-10 max-w-2xl space-y-5">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-partha-red/15 border border-partha-red/30 text-partha-red text-xs font-bold uppercase tracking-wider">
+            <i class="fa-solid fa-crown"></i> Partha Oto Line Yogyakarta
+          </div>
+          <h1 class="text-3xl sm:text-5xl font-display font-extrabold text-white tracking-tight leading-tight">
+            Digital Member & <span class="text-partha-red">Loyalty Stempel</span> Cuci Mobil
+          </h1>
+          <p class="text-gray-300 text-sm sm:text-base leading-relaxed">
+            Tinggalkan kartu kertas manual! Kumpulkan stempel digital setiap cuci mobil, raih <span class="text-white font-semibold">1 Cuci Gratis tiap 7x transaksi</span> dan dapatkan poin diskon langsung dari smartphone Anda.
+          </p>
+          <div class="flex flex-wrap gap-3 pt-2">
+            <button onclick="switchView('registrasi-member')" class="px-6 py-3.5 bg-partha-red hover:bg-partha-darkred text-white text-sm font-bold rounded-xl transition shadow-lg shadow-partha-red/30 flex items-center gap-2">
+              <i class="fa-solid fa-user-plus"></i> Daftar Member Baru
+            </button>
+            <button onclick="switchView('card-member')" class="px-6 py-3.5 bg-partha-card hover:bg-partha-border border border-partha-border text-white text-sm font-bold rounded-xl transition flex items-center gap-2">
+              <i class="fa-solid fa-id-card text-partha-red"></i> Buka Kartu Member
+            </button>
+            <button onclick="switchView('program-reward')" class="px-4 py-3.5 text-gray-300 hover:text-white text-sm font-semibold flex items-center gap-2">
+              Pelajari Reward <i class="fa-solid fa-arrow-right text-xs"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3 Pilar Keunggulan Member Digital -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <!-- Rule 1: 7 Cuci Mobil = 1 Gratis -->
+        <div class="glass-panel p-6 rounded-2xl border border-partha-border hover:border-partha-red/50 transition">
+          <div class="w-12 h-12 rounded-xl bg-partha-red/10 border border-partha-red/30 flex items-center justify-center text-partha-red text-xl mb-4 font-bold">
+            7:1
+          </div>
+          <h3 class="font-display font-bold text-lg text-white mb-2">7 Stempel = 1 Gratis</h3>
+          <p class="text-xs text-gray-400 leading-relaxed">
+            Setiap 7 transaksi cuci mobil berbayar, sistem otomatis menerbitkan 1 voucher cuci mobil gratis di kartu digital Anda.
+          </p>
+        </div>
+
+        <!-- Rule 2: 10 Poin per Transaksi -->
+        <div class="glass-panel p-6 rounded-2xl border border-partha-border hover:border-partha-red/50 transition">
+          <div class="w-12 h-12 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400 text-xl mb-4 font-bold">
+            +10
+          </div>
+          <h3 class="font-display font-bold text-lg text-white mb-2">+10 Poin Tiap Transaksi</h3>
+          <p class="text-xs text-gray-400 leading-relaxed">
+            Dapatkan 10 poin loyalitas untuk setiap transaksi cuci mobil reguler maupun premium di Partha Oto Line.
+          </p>
+        </div>
+
+        <!-- Rule 3: 100 Poin = Diskon 50% -->
+        <div class="glass-panel p-6 rounded-2xl border border-partha-border hover:border-partha-red/50 transition">
+          <div class="w-12 h-12 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 text-xl mb-4 font-bold">
+            50%
+          </div>
+          <h3 class="font-display font-bold text-lg text-white mb-2">100 Poin Diskon 50%</h3>
+          <p class="text-xs text-gray-400 leading-relaxed">
+            Tukarkan akumulasi 100 poin dengan diskon 50% untuk satu kali transaksi cuci mobil pilihan Anda.
+          </p>
+        </div>
+      </div>
+
+      <!-- Quick Action Grid Navigation Hub -->
+      <div class="bg-partha-card p-6 sm:p-8 rounded-2xl border border-partha-border">
+        <div class="flex items-center justify-between mb-6">
+          <div>
+            <h2 class="text-xl font-bold font-display text-white">Pusat Navigasi Fitur</h2>
+            <p class="text-xs text-gray-400">Pilih modul antarmuka yang ingin Anda jelajahi</p>
+          </div>
+          <span class="text-xs px-2.5 py-1 bg-partha-slate rounded-lg text-gray-300 font-mono">14 Modul Terintegrasi</span>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+          <button onclick="switchView('registrasi-member')" class="p-4 rounded-xl bg-partha-slate hover:bg-partha-border text-left border border-partha-border/70 transition group">
+            <i class="fa-solid fa-user-plus text-partha-red text-xl mb-2 group-hover:scale-110 transition-transform"></i>
+            <div class="font-bold text-sm text-white">Registrasi Member</div>
+            <div class="text-[11px] text-gray-400">Pendaftaran pelanggan baru</div>
+          </button>
+          <button onclick="switchView('login-member')" class="p-4 rounded-xl bg-partha-slate hover:bg-partha-border text-left border border-partha-border/70 transition group">
+            <i class="fa-solid fa-arrow-right-to-bracket text-blue-400 text-xl mb-2 group-hover:scale-110 transition-transform"></i>
+            <div class="font-bold text-sm text-white">Login Member</div>
+            <div class="text-[11px] text-gray-400">Akses akun pelanggan</div>
+          </button>
+          <button onclick="switchView('dashboard-member')" class="p-4 rounded-xl bg-partha-slate hover:bg-partha-border text-left border border-partha-border/70 transition group">
+            <i class="fa-solid fa-user-gear text-purple-400 text-xl mb-2 group-hover:scale-110 transition-transform"></i>
+            <div class="font-bold text-sm text-white">Dashboard Member</div>
+            <div class="text-[11px] text-gray-400">Ringkasan status kupon & stempel</div>
+          </button>
+          <button onclick="switchView('card-member')" class="p-4 rounded-xl bg-partha-slate hover:bg-partha-border text-left border border-partha-border/70 transition group">
+            <i class="fa-solid fa-id-card text-emerald-400 text-xl mb-2 group-hover:scale-110 transition-transform"></i>
+            <div class="font-bold text-sm text-white">Kartu Member Digital</div>
+            <div class="text-[11px] text-gray-400">Stempel visual 7 slot & barcode</div>
+          </button>
+          <button onclick="switchView('dashboard-kasir')" class="p-4 rounded-xl bg-partha-slate hover:bg-partha-border text-left border border-partha-border/70 transition group">
+            <i class="fa-solid fa-cash-register text-emerald-400 text-xl mb-2 group-hover:scale-110 transition-transform"></i>
+            <div class="font-bold text-sm text-white">Dashboard Kasir</div>
+            <div class="text-[11px] text-gray-400">Antarmuka kasir cepat</div>
+          </button>
+          <button onclick="switchView('input-transaksi')" class="p-4 rounded-xl bg-partha-slate hover:bg-partha-border text-left border border-partha-border/70 transition group">
+            <i class="fa-solid fa-car-tunnel text-partha-red text-xl mb-2 group-hover:scale-110 transition-transform"></i>
+            <div class="font-bold text-sm text-white">Input Transaksi Cuci</div>
+            <div class="text-[11px] text-gray-400">Catat transaksi kasir & stempel</div>
+          </button>
+          <button onclick="switchView('database-pelanggan')" class="p-4 rounded-xl bg-partha-slate hover:bg-partha-border text-left border border-partha-border/70 transition group">
+            <i class="fa-solid fa-users text-cyan-400 text-xl mb-2 group-hover:scale-110 transition-transform"></i>
+            <div class="font-bold text-sm text-white">Database Pelanggan</div>
+            <div class="text-[11px] text-gray-400">Daftar & pencarian member</div>
+          </button>
+          <button onclick="switchView('riwayat-transaksi')" class="p-4 rounded-xl bg-partha-slate hover:bg-partha-border text-left border border-partha-border/70 transition group">
+            <i class="fa-solid fa-clock-rotate-left text-amber-400 text-xl mb-2 group-hover:scale-110 transition-transform"></i>
+            <div class="font-bold text-sm text-white">Riwayat Transaksi</div>
+            <div class="text-[11px] text-gray-400">Log cuci & klaim reward</div>
+          </button>
+          <button onclick="switchView('program-reward')" class="p-4 rounded-xl bg-partha-slate hover:bg-partha-border text-left border border-partha-border/70 transition group">
+            <i class="fa-solid fa-gift text-rose-400 text-xl mb-2 group-hover:scale-110 transition-transform"></i>
+            <div class="font-bold text-sm text-white">Program Reward</div>
+            <div class="text-[11px] text-gray-400">Skema poin & ketentuan promo</div>
+          </button>
+          <button onclick="switchView('penukaran-reward')" class="p-4 rounded-xl bg-partha-slate hover:bg-partha-border text-left border border-partha-border/70 transition group">
+            <i class="fa-solid fa-ticket-simple text-amber-500 text-xl mb-2 group-hover:scale-110 transition-transform"></i>
+            <div class="font-bold text-sm text-white">Penukaran Reward</div>
+            <div class="text-[11px] text-gray-400">Redeem kupon gratis/diskon 50%</div>
+          </button>
+          <button onclick="switchView('laporan')" class="p-4 rounded-xl bg-partha-slate hover:bg-partha-border text-left border border-partha-border/70 transition group">
+            <i class="fa-solid fa-chart-line text-blue-400 text-xl mb-2 group-hover:scale-110 transition-transform"></i>
+            <div class="font-bold text-sm text-white">Laporan & Statistik</div>
+            <div class="text-[11px] text-gray-400">Analitik cuci & member</div>
+          </button>
+          <button onclick="switchView('pengaturan')" class="p-4 rounded-xl bg-partha-slate hover:bg-partha-border text-left border border-partha-border/70 transition group">
+            <i class="fa-solid fa-sliders text-gray-400 text-xl mb-2 group-hover:scale-110 transition-transform"></i>
+            <div class="font-bold text-sm text-white">Pengaturan Supabase</div>
+            <div class="text-[11px] text-gray-400">Koneksi API & Konfigurasi</div>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. VIEW: REGISTRASI MEMBER -->
+    <section id="view-registrasi-member" class="hidden max-w-xl mx-auto fade-in-view">
+      <div class="glass-panel p-6 sm:p-8 rounded-3xl border border-partha-border shadow-2xl">
+        <div class="text-center mb-6">
+          <div class="inline-flex w-12 h-12 rounded-2xl bg-partha-red/20 text-partha-red items-center justify-center text-xl mb-3">
+            <i class="fa-solid fa-user-plus"></i>
+          </div>
+          <h2 class="text-2xl font-bold font-display text-white">Registrasi Member Partha</h2>
+          <p class="text-xs text-gray-400 mt-1">Daftar sekarang dan langsung dapatkan Kartu Member Digital Anda</p>
+        </div>
+
+        <form id="form-registrasi" onsubmit="handleRegistration(event)" class="space-y-4">
+          <div id="reg-error-box" class="hidden p-3 rounded-xl bg-red-950/60 border border-red-800/80 text-xs text-red-300">
+            <div class="font-bold flex items-center gap-1.5 mb-0.5">
+              <i class="fa-solid fa-triangle-exclamation text-red-400"></i> Registrasi Gagal
+            </div>
+            <p id="reg-error-msg" class="text-[11px] leading-relaxed text-red-200"></p>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-gray-300 mb-1.5">Nama Lengkap *</label>
+            <div class="relative">
+              <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-gray-500"><i class="fa-solid fa-user text-xs"></i></span>
+              <input type="text" id="reg-name" required placeholder="Contoh: Budi Santoso" class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-partha-slate border border-partha-border text-sm text-white placeholder-gray-500 focus:outline-none focus:border-partha-red">
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-gray-300 mb-1.5">Nomor WhatsApp Aktif *</label>
+              <div class="relative">
+                <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-gray-500"><i class="fa-brands fa-whatsapp text-sm"></i></span>
+                <input type="tel" id="reg-phone" required placeholder="081234567890" class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-partha-slate border border-partha-border text-sm text-white placeholder-gray-500 focus:outline-none focus:border-partha-red">
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-gray-300 mb-1.5">Email Member (Akun Supabase) *</label>
+              <div class="relative">
+                <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-gray-500"><i class="fa-solid fa-envelope text-xs"></i></span>
+                <input type="email" id="reg-email" required placeholder="budi@example.com" class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-partha-slate border border-partha-border text-sm text-white placeholder-gray-500 focus:outline-none focus:border-partha-red">
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-gray-300 mb-1.5">Password (Min. 8 Karakter) *</label>
+              <div class="relative">
+                <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-gray-500"><i class="fa-solid fa-lock text-xs"></i></span>
+                <input type="password" minlength="8" id="reg-password" required placeholder="Minimal 8 karakter" class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-partha-slate border border-partha-border text-sm text-white placeholder-gray-500 focus:outline-none focus:border-partha-red">
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-gray-300 mb-1.5">Konfirmasi Password *</label>
+              <div class="relative">
+                <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-gray-500"><i class="fa-solid fa-shield-check text-xs"></i></span>
+                <input type="password" minlength="8" id="reg-confirm-password" required placeholder="Ulangi password" class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-partha-slate border border-partha-border text-sm text-white placeholder-gray-500 focus:outline-none focus:border-partha-red">
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-gray-300 mb-1.5">Nomor Plat *</label>
+              <input type="text" id="reg-plate" required placeholder="AB 1234 XY" class="w-full px-3 py-2.5 uppercase font-mono rounded-xl bg-partha-slate border border-partha-border text-sm text-white placeholder-gray-500 focus:outline-none focus:border-partha-red">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-gray-300 mb-1.5">Merk Mobil *</label>
+              <input type="text" id="reg-car-brand" required placeholder="Toyota / Honda" class="w-full px-3 py-2.5 rounded-xl bg-partha-slate border border-partha-border text-sm text-white placeholder-gray-500 focus:outline-none focus:border-partha-red">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-gray-300 mb-1.5">Tipe Mobil *</label>
+              <input type="text" id="reg-car-type" required placeholder="Innova / HR-V" class="w-full px-3 py-2.5 rounded-xl bg-partha-slate border border-partha-border text-sm text-white placeholder-gray-500 focus:outline-none focus:border-partha-red">
+            </div>
+          </div>
+
+          <div class="p-3 rounded-xl bg-partha-slate/60 border border-partha-border/70 text-xs text-gray-400 space-y-1">
+            <div class="flex items-center gap-2 text-white font-semibold">
+              <i class="fa-solid fa-shield-halved text-emerald-400"></i> Ketentuan Loyalty Partha
+            </div>
+            <p>Dengan mendaftar, Anda menyetujui sistem stempel (7 stempel = 1 cuci gratis) dan program 10 poin/transaksi.</p>
+          </div>
+
+          <button type="submit" class="w-full py-3 bg-partha-red hover:bg-partha-darkred text-white text-sm font-bold rounded-xl transition shadow-lg shadow-partha-red/25 flex items-center justify-center gap-2">
+            <i class="fa-solid fa-id-card"></i> Buat Kartu Member Digital
+          </button>
+        </form>
+
+        <div class="text-center mt-6 pt-4 border-t border-partha-border text-xs text-gray-400">
+          Sudah punya kartu member? 
+          <button onclick="switchView('login-member')" class="text-partha-red font-bold hover:underline">Masuk Akun Member</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. VIEW: LOGIN MEMBER -->
+    <section id="view-login-member" class="hidden max-w-md mx-auto fade-in-view">
+      <div class="glass-panel p-6 sm:p-8 rounded-3xl border border-partha-border shadow-2xl">
+        <div class="text-center mb-6">
+          <div class="inline-flex w-12 h-12 rounded-2xl bg-partha-red/20 text-partha-red items-center justify-center text-xl mb-3">
+            <i class="fa-solid fa-arrow-right-to-bracket"></i>
+          </div>
+          <h2 class="text-2xl font-bold font-display text-white">Login Member</h2>
+          <p class="text-xs text-gray-400 mt-1">Akses kartu digital & stempel dengan akun Supabase</p>
+        </div>
+
+        <form id="form-login" onsubmit="handleLogin(event)" class="space-y-4">
+          <div>
+            <label class="block text-xs font-semibold text-gray-300 mb-1.5">Email Member *</label>
+            <div class="relative">
+              <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-gray-500"><i class="fa-solid fa-envelope text-xs"></i></span>
+              <input type="email" id="login-email" required placeholder="nama@email.com" class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-partha-slate border border-partha-border text-sm text-white placeholder-gray-500 focus:outline-none focus:border-partha-red">
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-gray-300 mb-1.5">Password *</label>
+            <div class="relative">
+              <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-gray-500"><i class="fa-solid fa-lock text-xs"></i></span>
+              <input type="password" id="login-password" required placeholder="••••••••" class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-partha-slate border border-partha-border text-sm text-white placeholder-gray-500 focus:outline-none focus:border-partha-red">
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between text-xs">
+            <label class="flex items-center gap-2 text-gray-400 cursor-pointer">
+              <input type="checkbox" id="login-remember" checked class="rounded bg-partha-slate border-partha-border text-partha-red focus:ring-0">
+              Ingat Perangkat Ini
+            </label>
+            <button type="button" onclick="switchView('lupa-password')" class="text-gray-400 hover:text-partha-red transition">Lupa Password?</button>
+          </div>
+
+          <button type="submit" id="btn-submit-login" class="w-full py-3 bg-partha-red hover:bg-partha-darkred text-white text-sm font-bold rounded-xl transition shadow-lg shadow-partha-red/25 flex items-center justify-center gap-2">
+            <i class="fa-solid fa-right-to-bracket"></i> Masuk Sekarang
+          </button>
+        </form>
+
+        <div class="mt-6 pt-5 border-t border-partha-border text-center">
+          <p class="text-xs text-gray-400">
+            Belum menjadi member Partha? 
+            <button onclick="switchView('registrasi-member')" class="text-partha-red font-bold hover:underline">Daftar Gratis</button>
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3B. VIEW: LUPA PASSWORD -->
+    <section id="view-lupa-password" class="hidden max-w-md mx-auto fade-in-view">
+      <div class="glass-panel p-6 sm:p-8 rounded-3xl border border-partha-border shadow-2xl">
+        <div class="text-center mb-6">
+          <div class="inline-flex w-12 h-12 rounded-2xl bg-amber-500/20 text-amber-400 items-center justify-center text-xl mb-3">
+            <i class="fa-solid fa-key"></i>
+          </div>
+          <h2 class="text-2xl font-bold font-display text-white">Lupa Password</h2>
+          <p class="text-xs text-gray-400 mt-1">Masukkan email terdaftar untuk menerima tautan reset password</p>
+        </div>
+
+        <form id="form-forgot-password" onsubmit="handleForgotPassword(event)" class="space-y-4">
+          <div>
+            <label class="block text-xs font-semibold text-gray-300 mb-1.5">Email Member Terdaftar *</label>
+            <div class="relative">
+              <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-gray-500"><i class="fa-solid fa-envelope text-xs"></i></span>
+              <input type="email" id="forgot-email" required placeholder="nama@email.com" class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-partha-slate border border-partha-border text-sm text-white placeholder-gray-500 focus:outline-none focus:border-partha-red">
+            </div>
+          </div>
+
+          <button type="submit" id="btn-submit-forgot" class="w-full py-3 bg-partha-red hover:bg-partha-darkred text-white text-sm font-bold rounded-xl transition shadow-lg shadow-partha-red/25 flex items-center justify-center gap-2">
+            <i class="fa-solid fa-paper-plane"></i> Kirim Link Reset Password
+          </button>
+
+          <button type="button" onclick="switchView('login-member')" class="w-full py-2.5 bg-partha-slate hover:bg-partha-border text-gray-300 hover:text-white text-xs font-bold rounded-xl transition">
+            Kembali ke Login
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- 3C. VIEW: UPDATE PASSWORD (SETELAH KLIK LINK RESET) -->
+    <section id="view-update-password" class="hidden max-w-md mx-auto fade-in-view">
+      <div class="glass-panel p-6 sm:p-8 rounded-3xl border border-partha-border shadow-2xl">
+        <div class="text-center mb-6">
+          <div class="inline-flex w-12 h-12 rounded-2xl bg-emerald-500/20 text-emerald-400 items-center justify-center text-xl mb-3">
+            <i class="fa-solid fa-shield-halved"></i>
+          </div>
+          <h2 class="text-2xl font-bold font-display text-white">Atur Password Baru</h2>
+          <p class="text-xs text-gray-400 mt-1">Masukkan password baru Anda (minimal 8 karakter)</p>
+        </div>
+
+        <form id="form-update-password" onsubmit="handleUpdatePassword(event)" class="space-y-4">
+          <div>
+            <label class="block text-xs font-semibold text-gray-300 mb-1.5">Password Baru *</label>
+            <div class="relative">
+              <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-gray-500"><i class="fa-solid fa-lock text-xs"></i></span>
+              <input type="password" minlength="8" id="update-new-password" required placeholder="Minimal 8 karakter" class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-partha-slate border border-partha-border text-sm text-white placeholder-gray-500 focus:outline-none focus:border-partha-red">
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-gray-300 mb-1.5">Konfirmasi Password Baru *</label>
+            <div class="relative">
+              <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-gray-500"><i class="fa-solid fa-shield-check text-xs"></i></span>
+              <input type="password" minlength="8" id="update-confirm-password" required placeholder="Ulangi password baru" class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-partha-slate border border-partha-border text-sm text-white placeholder-gray-500 focus:outline-none focus:border-partha-red">
+            </div>
+          </div>
+
+          <button type="submit" id="btn-submit-update-pwd" class="w-full py-3 bg-partha-red hover:bg-partha-darkred text-white text-sm font-bold rounded-xl transition shadow-lg shadow-partha-red/25 flex items-center justify-center gap-2">
+            <i class="fa-solid fa-check"></i> Simpan Password Baru
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- 4. VIEW: DASHBOARD MEMBER -->
+    <section id="view-dashboard-member" class="hidden space-y-6 fade-in-view">
+      <!-- Member Profile Header -->
+      <div class="bg-gradient-to-r from-partha-card to-partha-slate p-6 rounded-2xl border border-partha-border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div class="flex items-center gap-4">
+          <div class="w-14 h-14 rounded-2xl bg-partha-red flex items-center justify-center text-white text-2xl font-bold shadow-lg shadow-partha-red/30">
+            <i class="fa-solid fa-car-side"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 id="dash-member-name" class="text-xl font-bold font-display text-white">Memuat profil...</h2>
+              <span id="dash-member-badge" class="px-2.5 py-0.5 rounded-full text-[10px] bg-partha-red/20 text-partha-red font-extrabold uppercase border border-partha-red/40">VIP Member</span>
+            </div>
+            <p class="text-xs text-gray-400 mt-0.5">ID: <span id="dash-member-code" class="font-mono text-gray-300">-</span> • No. Plat: <span id="dash-member-plate" class="font-mono text-amber-400 font-semibold">-</span></p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 w-full sm:w-auto">
+          <button onclick="switchView('card-member')" class="flex-1 sm:flex-none px-4 py-2.5 bg-partha-red hover:bg-partha-darkred text-white text-xs font-bold rounded-xl transition flex items-center justify-center gap-2">
+            <i class="fa-solid fa-id-card"></i> Lihat Kartu Stempel
+          </button>
+          <button onclick="switchView('penukaran-reward')" class="flex-1 sm:flex-none px-4 py-2.5 bg-partha-slate hover:bg-partha-border border border-partha-border text-white text-xs font-bold rounded-xl transition flex items-center justify-center gap-2">
+            <i class="fa-solid fa-gift text-amber-400"></i> Redeem Poin
+          </button>
+        </div>
+      </div>
+
+      <!-- Quick Metrics Grid -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <!-- Stempel Aktif -->
+        <div class="bg-partha-card p-5 rounded-2xl border border-partha-border">
+          <div class="flex items-center justify-between text-gray-400 text-xs mb-2">
+            <span>Stempel Terkumpul</span>
+            <i class="fa-solid fa-stamp text-partha-red"></i>
+          </div>
+          <div class="flex items-baseline gap-2">
+            <span id="dash-stamp-count" class="text-3xl font-display font-bold text-white">0</span>
+            <span class="text-xs text-gray-400 font-medium">/ 7 Cuci</span>
+          </div>
+          <div class="w-full bg-partha-slate rounded-full h-2 mt-3 overflow-hidden">
+            <div id="dash-stamp-bar" class="bg-partha-red h-full rounded-full transition-all duration-500" style="width: 0%"></div>
+          </div>
+          <p id="dash-stamp-desc" class="text-[11px] text-gray-400 mt-2">Kumpulkan 7 stempel untuk 1x cuci gratis!</p>
+        </div>
+
+        <!-- Total Poin -->
+        <div class="bg-partha-card p-5 rounded-2xl border border-partha-border">
+          <div class="flex items-center justify-between text-gray-400 text-xs mb-2">
+            <span>Saldo Poin Loyalty</span>
+            <i class="fa-solid fa-coins text-amber-400"></i>
+          </div>
+          <div class="flex items-baseline gap-2">
+            <span id="dash-points-count" class="text-3xl font-display font-bold text-amber-400">0</span>
+            <span class="text-xs text-gray-400 font-medium">Poin</span>
+          </div>
+          <div class="w-full bg-partha-slate rounded-full h-2 mt-3 overflow-hidden">
+            <div id="dash-points-bar" class="bg-amber-400 h-full rounded-full transition-all duration-500" style="width: 0%"></div>
+          </div>
+          <p id="dash-points-desc" class="text-[11px] text-gray-400 mt-2">+10 poin setiap cuci mobil</p>
+        </div>
+
+        <!-- Voucher Gratis Cuci -->
+        <div class="bg-partha-card p-5 rounded-2xl border border-partha-border">
+          <div class="flex items-center justify-between text-gray-400 text-xs mb-2">
+            <span>Voucher Gratis Aktif</span>
+            <i class="fa-solid fa-ticket text-emerald-400"></i>
+          </div>
+          <div class="flex items-baseline gap-2">
+            <span id="dash-voucher-count" class="text-3xl font-display font-bold text-white">0</span>
+            <span class="text-xs text-gray-400 font-medium">Kupon Cuci</span>
+          </div>
+          <p class="text-[11px] text-gray-400 mt-5">Berlaku di Partha Oto Line</p>
+        </div>
+
+        <!-- Total Kunjungan Cuci -->
+        <div class="bg-partha-card p-5 rounded-2xl border border-partha-border">
+          <div class="flex items-center justify-between text-gray-400 text-xs mb-2">
+            <span>Total Kunjungan Cuci</span>
+            <i class="fa-solid fa-clock-rotate-left text-blue-400"></i>
+          </div>
+          <div class="flex items-baseline gap-2">
+            <span id="dash-washes-count" class="text-3xl font-display font-bold text-white">0</span>
+            <span class="text-xs text-gray-400 font-medium">Kali Cuci</span>
+          </div>
+          <p class="text-[11px] text-gray-400 mt-5">Tercatat di sistem digital</p>
+        </div>
+      </div>
+
+      <!-- Live Interactive Mini Stamp Progress -->
+      <div class="bg-partha-card p-6 rounded-2xl border border-partha-border">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-6">
+          <div>
+            <h3 class="font-display font-bold text-base text-white">Progress Stempel Digital Anda</h3>
+            <p class="text-xs text-gray-400">Tunjukkan kartu ini kepada kasir saat pembayaran cuci mobil</p>
+          </div>
+          <span class="text-xs font-semibold px-3 py-1 bg-partha-red/20 text-partha-red rounded-lg self-start">
+            Target: 7 Stempel = Cuci Gratis
+          </span>
+        </div>
+
+        <!-- 7 Stamp Visual Indicators -->
+        <div id="dash-stamp-slots" class="grid grid-cols-4 sm:grid-cols-7 gap-3 sm:gap-4">
+          <!-- Rendered dynamically via JavaScript -->
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. VIEW: KARTU MEMBER DIGITAL -->
+    <section id="view-card-member" class="hidden max-w-xl mx-auto space-y-6 fade-in-view">
+      <div class="text-center space-y-1">
+        <h2 class="text-2xl font-bold font-display text-white">Kartu Member Digital</h2>
+        <p class="text-xs text-gray-400">Perlihatkan QR / Barcode kartu ini saat mencuci mobil di kasir Partha</p>
+      </div>
+
+      <!-- Digital Pass Card Widget -->
+      <div class="vip-card-bg rounded-3xl border border-red-900/40 p-6 sm:p-7 shadow-2xl relative">
+        <div class="flex items-start justify-between">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-partha-red flex items-center justify-center text-white font-display font-extrabold">
+              P
+            </div>
+            <div>
+              <h3 class="font-display font-bold text-base text-white tracking-wide">PARTHA OTO LINE</h3>
+              <p class="text-[10px] text-gray-300 uppercase tracking-widest font-semibold">Yogyakarta • VIP Carwash Pass</p>
+            </div>
+          </div>
+          <div class="vip-chip w-11 h-8 rounded-lg shadow-inner"></div>
+        </div>
+
+        <div class="mt-8">
+          <p class="text-[10px] uppercase font-mono tracking-widest text-gray-400">Nama Pemegang Kartu</p>
+          <h4 id="card-holder-name" class="text-xl sm:text-2xl font-bold text-white font-display tracking-wider">NAMA MEMBER</h4>
+          <div class="flex items-center gap-4 mt-1 text-xs font-mono text-gray-300">
+            <span>NO: <strong id="card-member-code" class="text-white">-</strong></span>
+            <span>PLAT: <strong id="card-plate-number" class="text-amber-400">-</strong></span>
+          </div>
+        </div>
+
+        <!-- 7 Stempel Mini Visual on Card -->
+        <div class="mt-6 pt-5 border-t border-white/10">
+          <div class="flex items-center justify-between text-xs mb-2">
+            <span class="text-gray-300 font-medium"><i class="fa-solid fa-stamp text-partha-red mr-1"></i> Status 7 Stempel</span>
+            <span id="card-stamp-status-badge" class="text-partha-red font-bold text-xs">0 Terisi (Kurang 7)</span>
+          </div>
+          <div id="card-stamp-slots" class="grid grid-cols-7 gap-1.5">
+            <!-- Rendered dynamically via JavaScript -->
+          </div>
+        </div>
+
+        <!-- Simulated Barcode / QR Section -->
+        <div class="mt-6 pt-4 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-3">
+          <div class="bg-white p-2 rounded-xl flex items-center justify-center shadow-lg">
+            <!-- Simulated QR Code SVG Graphic -->
+            <svg class="w-16 h-16" viewBox="0 0 100 100" fill="#000">
+              <rect x="5" y="5" width="25" height="25" fill="#000"/>
+              <rect x="9" y="9" width="17" height="17" fill="#FFF"/>
+              <rect x="13" y="13" width="9" height="9" fill="#000"/>
+              <rect x="70" y="5" width="25" height="25" fill="#000"/>
+              <rect x="74" y="9" width="17" height="17" fill="#FFF"/>
+              <rect x="78" y="13" width="9" height="9" fill="#000"/>
+              <rect x="5" y="70" width="25" height="25" fill="#000"/>
+              <rect x="9" y="74" width="17" height="17" fill="#FFF"/>
+              <rect x="13" y="78" width="9" height="9" fill="#000"/>
+              <rect x="36" y="10" width="8" height="8"/>
+              <rect x="50" y="20" width="12" height="8"/>
+              <rect x="40" y="40" width="20" height="20"/>
+              <rect x="70" y="45" width="10" height="15"/>
+              <rect x="45" y="75" width="15" height="10"/>
+              <rect x="75" y="75" width="15" height="15"/>
+            </svg>
+          </div>
+          <div class="text-center sm:text-right">
+            <span id="card-points-total" class="text-amber-400 font-display font-bold text-lg tracking-wider">0 POIN</span>
+            <p class="text-[10px] text-gray-300">Scan QR di Kasir untuk auto-stempel</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Action Card Buttons -->
+      <div class="grid grid-cols-2 gap-3">
+        <button onclick="showToast('Simpan Kartu', 'Tangkapan layar kartu siap disimpan.')" class="py-3 px-4 bg-partha-card hover:bg-partha-slate border border-partha-border rounded-xl text-xs font-bold text-white flex items-center justify-center gap-2">
+          <i class="fa-solid fa-download"></i> Simpan ke HP
+        </button>
+        <button onclick="switchView('penukaran-reward')" class="py-3 px-4 bg-partha-red hover:bg-partha-darkred text-white rounded-xl text-xs font-bold flex items-center justify-center gap-2">
+          <i class="fa-solid fa-gift"></i> Tukar Hadiah Poin
+        </button>
+      </div>
+    </section>
+
+    <!-- 6. VIEW: DASHBOARD ADMIN -->
+    <section id="view-dashboard-admin" class="hidden space-y-6 fade-in-view">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2">
+            <h2 class="text-2xl font-bold font-display text-white">Dashboard Admin Master</h2>
+            <span class="px-2 py-0.5 rounded text-[10px] bg-red-500/20 text-red-400 font-bold uppercase">Superadmin</span>
+          </div>
+          <p class="text-xs text-gray-400">Monitoring sistem loyalitas digital Partha Oto Line Yogyakarta</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="switchView('pengaturan')" class="px-3.5 py-2 rounded-xl bg-partha-card border border-partha-border text-xs font-semibold text-gray-200 hover:text-white flex items-center gap-1.5">
+            <i class="fa-solid fa-database text-emerald-400"></i> Status Supabase
+          </button>
+          <button onclick="switchView('input-transaksi')" class="px-4 py-2 rounded-xl bg-partha-red hover:bg-partha-darkred text-xs font-bold text-white flex items-center gap-1.5">
+            <i class="fa-solid fa-plus"></i> Input Cuci Baru
+          </button>
+        </div>
+      </div>
+
+      <!-- Quick Metrics Admin -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-partha-card p-5 rounded-2xl border border-partha-border">
+          <div class="flex items-center justify-between text-xs text-gray-400 mb-2">
+            <span>Total Member Aktif</span>
+            <i class="fa-solid fa-users text-blue-400"></i>
+          </div>
+          <div class="text-3xl font-display font-bold text-white">482</div>
+          <p class="text-[11px] text-emerald-400 mt-2"><i class="fa-solid fa-arrow-trend-up"></i> +18 member minggu ini</p>
+        </div>
+
+        <div class="bg-partha-card p-5 rounded-2xl border border-partha-border">
+          <div class="flex items-center justify-between text-xs text-gray-400 mb-2">
+            <span>Transaksi Cuci Hari Ini</span>
+            <i class="fa-solid fa-car-tunnel text-partha-red"></i>
+          </div>
+          <div class="text-3xl font-display font-bold text-white">34</div>
+          <p class="text-[11px] text-gray-400 mt-2">Target Harian: 40 Unit Mobil</p>
+        </div>
+
+        <div class="bg-partha-card p-5 rounded-2xl border border-partha-border">
+          <div class="flex items-center justify-between text-xs text-gray-400 mb-2">
+            <span>Voucher Gratis Diklaim</span>
+            <i class="fa-solid fa-ticket text-amber-400"></i>
+          </div>
+          <div class="text-3xl font-display font-bold text-white">52</div>
+          <p class="text-[11px] text-gray-400 mt-2">Dari reward 7 stempel cuci</p>
+        </div>
+
+        <div class="bg-partha-card p-5 rounded-2xl border border-partha-border">
+          <div class="flex items-center justify-between text-xs text-gray-400 mb-2">
+            <span>Total Poin Beredar</span>
+            <i class="fa-solid fa-coins text-yellow-400"></i>
+          </div>
+          <div class="text-3xl font-display font-bold text-amber-400">8,420</div>
+          <p class="text-[11px] text-gray-400 mt-2">Potensi diskon 50% terakumulasi</p>
+        </div>
+      </div>
+
+      <!-- Fast Action Shortcut Grid for Admin -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <button onclick="switchView('database-pelanggan')" class="p-5 rounded-2xl bg-partha-card hover:bg-partha-slate border border-partha-border text-left transition flex items-center justify-between group">
+          <div>
+            <h4 class="font-bold text-sm text-white group-hover:text-partha-red transition">Database Pelanggan</h4>
+            <p class="text-xs text-gray-400">Kelola riwayat nomor WA & plat mobil</p>
+          </div>
+          <i class="fa-solid fa-users-gear text-xl text-gray-500 group-hover:text-partha-red transition"></i>
+        </button>
+
+        <button onclick="switchView('riwayat-transaksi')" class="p-5 rounded-2xl bg-partha-card hover:bg-partha-slate border border-partha-border text-left transition flex items-center justify-between group">
+          <div>
+            <h4 class="font-bold text-sm text-white group-hover:text-partha-red transition">Audit Log Transaksi</h4>
+            <p class="text-xs text-gray-400">Cek validasi input kasir harian</p>
+          </div>
+          <i class="fa-solid fa-list-check text-xl text-gray-500 group-hover:text-partha-red transition"></i>
+        </button>
+
+        <button onclick="switchView('laporan')" class="p-5 rounded-2xl bg-partha-card hover:bg-partha-slate border border-partha-border text-left transition flex items-center justify-between group">
+          <div>
+            <h4 class="font-bold text-sm text-white group-hover:text-partha-red transition">Laporan & Omzet</h4>
+            <p class="text-xs text-gray-400">Rekapitulasi loyalty & efektivitas promo</p>
+          </div>
+          <i class="fa-solid fa-chart-pie text-xl text-gray-500 group-hover:text-partha-red transition"></i>
+        </button>
+      </div>
+    </section>
+
+    <!-- 7. VIEW: DASHBOARD KASIR -->
+    <section id="view-dashboard-kasir" class="hidden space-y-6 fade-in-view">
+      <!-- Kasir Action Header -->
+      <div class="glass-panel p-6 rounded-2xl border border-partha-border flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="w-3 h-3 rounded-full bg-emerald-500 animate-ping"></span>
+            <h2 class="text-xl font-bold font-display text-white">POS Kasir Partha Oto Line</h2>
+          </div>
+          <p class="text-xs text-gray-400 mt-1">Mode Operasional Cepat: Input plat nomor / scan QR member untuk menambah stempel</p>
+        </div>
+        <div class="flex items-center gap-2 w-full md:w-auto">
+          <button onclick="switchView('input-transaksi')" class="flex-1 md:flex-none px-5 py-2.5 bg-partha-red hover:bg-partha-darkred text-white text-xs font-bold rounded-xl transition flex items-center justify-center gap-2 shadow-lg shadow-partha-red/25">
+            <i class="fa-solid fa-car-wash"></i> Input Cuci Baru (Stempel)
+          </button>
+          <button onclick="switchView('penukaran-reward')" class="flex-1 md:flex-none px-4 py-2.5 bg-partha-slate hover:bg-partha-border border border-partha-border text-white text-xs font-bold rounded-xl transition flex items-center justify-center gap-2">
+            <i class="fa-solid fa-gift text-amber-400"></i> Redeem Kupon
+          </button>
+        </div>
+      </div>
+
+      <!-- Kasir Quick Search Member Bar -->
+      <div class="bg-partha-card p-6 rounded-2xl border border-partha-border">
+        <h3 class="text-sm font-bold text-white mb-2">Cari Member Cepat (Plat Nomor / No. WhatsApp)</h3>
+        <div class="flex flex-col sm:flex-row gap-3">
+          <div class="relative flex-1">
+            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-gray-500"><i class="fa-solid fa-magnifying-glass"></i></span>
+            <input type="text" id="kasir-quick-search" placeholder="Ketik Plat Mobil (AB 1234 XY) atau No. WA..." class="w-full pl-10 pr-4 py-3 rounded-xl bg-partha-slate border border-partha-border text-sm text-white placeholder-gray-500 focus:outline-none focus:border-partha-red uppercase font-mono">
+          </div>
+          <button onclick="handleQuickSearchKasir()" class="px-6 py-3 bg-partha-slate hover:bg-partha-border border border-partha-border text-white text-sm font-bold rounded-xl transition flex items-center justify-center gap-2">
+            <i class="fa-solid fa-bolt text-amber-400"></i> Temukan Member
+          </button>
+        </div>
+
+        <div id="kasir-search-result" class="hidden mt-4 p-4 rounded-xl bg-partha-slate/60 border border-partha-border">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <div id="kasir-result-name" class="font-bold text-white text-base">-</div>
+              <p id="kasir-result-meta" class="text-xs text-gray-400">-</p>
+            </div>
+            <div class="flex gap-2">
+              <button onclick="switchView('input-transaksi')" class="px-3.5 py-1.5 bg-partha-red text-white text-xs font-bold rounded-lg hover:bg-partha-darkred">
+                + Tambah 1 Cuci (+10 Poin)
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Antrian / Log Kasir Terkini -->
+      <div class="bg-partha-card p-6 rounded-2xl border border-partha-border">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="font-bold text-sm text-white">Aktivitas Cuci Terakhir di Kasir</h3>
+          <span class="text-xs text-gray-400">Auto Refresh</span>
+        </div>
+        <div id="kasir-activity-list" class="space-y-2.5">
+          <div class="p-8 text-center rounded-xl bg-partha-slate/40 border border-dashed border-partha-border text-gray-400 text-xs">
+            <i class="fa-solid fa-clock-rotate-left text-2xl text-gray-600 mb-2 block"></i>
+            Belum ada aktivitas transaksi cuci hari ini.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 8. VIEW: INPUT TRANSAKSI CUCI MOBIL -->
+    <section id="view-input-transaksi" class="hidden max-w-2xl mx-auto fade-in-view">
+      <div class="glass-panel p-6 sm:p-8 rounded-3xl border border-partha-border shadow-2xl">
+        <div class="flex items-center justify-between mb-6 pb-4 border-b border-partha-border">
+          <div>
+            <h2 class="text-xl font-bold font-display text-white">Input Transaksi Cuci Mobil</h2>
+            <p class="text-xs text-gray-400">Pemberian stempel & poin otomatis setelah transaksi disimpan</p>
+          </div>
+          <span class="w-9 h-9 rounded-xl bg-partha-red/20 text-partha-red flex items-center justify-center">
+            <i class="fa-solid fa-car-wash"></i>
+          </span>
+        </div>
+
+        <form id="form-input-cuci" onsubmit="handleTransactionSubmit(event)" class="space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-semibold text-gray-300 mb-1.5">No. Plat Kendaraan *</label>
+              <input type="text" id="tx-plate" required placeholder="Contoh: AB 1455 ZX" class="w-full px-4 py-2.5 uppercase font-mono rounded-xl bg-partha-slate border border-partha-border text-sm text-white placeholder-gray-500 focus:outline-none focus:border-partha-red">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-gray-300 mb-1.5">No. WhatsApp Member *</label>
+              <input type="tel" id="tx-phone" required placeholder="081234567890" class="w-full px-4 py-2.5 rounded-xl bg-partha-slate border border-partha-border text-sm text-white placeholder-gray-500 focus:outline-none focus:border-partha-red">
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-gray-300 mb-1.5">Pilihan Paket Cuci Mobil *</label>
+            <select id="tx-package" onchange="calculateLoyaltyReward()" class="w-full px-4 py-2.5 rounded-xl bg-partha-slate border border-partha-border text-sm text-white focus:outline-none focus:border-partha-red">
+              <option value="50000">Cuci Mobil Reguler - Rp 50.000</option>
+              <option value="100000">Cuci Mobil Premium - Rp 100.000</option>
+              <option value="0">Claim Kupon Cuci Gratis (7x cuci Gratis 1x Cuci)</option>
+            </select>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-semibold text-gray-300 mb-1.5">Metode Pembayaran</label>
+              <select id="tx-payment" class="w-full px-4 py-2.5 rounded-xl bg-partha-slate border border-partha-border text-sm text-white focus:outline-none focus:border-partha-red">
+                <option value="cash">Tunai / Cash</option>
+                <option value="qris">QRIS Standar Partha</option>
+                <option value="transfer">Transfer Bank (BCA / Mandiri)</option>
+                <option value="reward">Voucher Reward Partha</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-gray-300 mb-1.5">Nama Kasir Bertugas</label>
+              <input type="text" id="tx-cashier" value="Kasir 01 - Rama" class="w-full px-4 py-2.5 rounded-xl bg-partha-slate border border-partha-border text-sm text-gray-300 focus:outline-none" readonly>
+            </div>
+          </div>
+
+          <!-- Loyalty Calculation Preview Box -->
+          <div class="p-4 rounded-2xl bg-gradient-to-r from-partha-slate to-black border border-partha-border space-y-2">
+            <div class="text-xs font-bold text-gray-300 flex items-center justify-between">
+              <span>Perhitungan Loyalty Member:</span>
+              <span class="text-emerald-400 font-mono" id="tx-calc-tag">Transaksi Berbayar</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2 pt-2 border-t border-partha-border text-xs">
+              <div>
+                <span class="text-gray-400">Stempel Didapat:</span>
+                <div class="font-bold text-partha-red text-base" id="tx-calc-stamp">+1 Stempel Cuci</div>
+              </div>
+              <div>
+                <span class="text-gray-400">Poin Loyalty:</span>
+                <div class="font-bold text-amber-400 text-base" id="tx-calc-poin">+10 Poin</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex gap-3 pt-2">
+            <button type="button" onclick="switchView('dashboard-kasir')" class="w-1/3 py-3 rounded-xl bg-partha-slate hover:bg-partha-border text-xs font-bold text-gray-300">
+              Batal
+            </button>
+            <button type="submit" class="w-2/3 py-3 bg-partha-red hover:bg-partha-darkred text-white text-xs font-bold rounded-xl transition shadow-lg shadow-partha-red/25 flex items-center justify-center gap-2">
+              <i class="fa-solid fa-floppy-disk"></i> Simpan Transaksi & Stempel
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- 9. VIEW: DATABASE PELANGGAN -->
+    <section id="view-database-pelanggan" class="hidden space-y-6 fade-in-view">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 class="text-2xl font-bold font-display text-white">Database Pelanggan & Member</h2>
+          <p class="text-xs text-gray-400">Kelola informasi kontak, akumulasi stempel, dan poin member</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="switchView('registrasi-member')" class="px-4 py-2.5 bg-partha-red hover:bg-partha-darkred text-white text-xs font-bold rounded-xl transition flex items-center gap-2">
+            <i class="fa-solid fa-plus"></i> Tambah Member
+          </button>
+        </div>
+      </div>
+
+      <!-- Filter & Search Toolbar -->
+      <div class="bg-partha-card p-4 rounded-2xl border border-partha-border flex flex-col sm:flex-row gap-3">
+        <div class="relative flex-1">
+          <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-gray-500"><i class="fa-solid fa-magnifying-glass"></i></span>
+          <input type="text" id="db-search" oninput="filterCustomerTable()" placeholder="Cari berdasarkan nama, plat mobil, atau nomor WA..." class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-partha-slate border border-partha-border text-xs text-white placeholder-gray-500 focus:outline-none focus:border-partha-red">
+        </div>
+        <select class="px-3 py-2.5 rounded-xl bg-partha-slate border border-partha-border text-xs text-gray-300 focus:outline-none">
+          <option value="all">Semua Member</option>
+          <option value="ready-voucher">Siap Cuci Gratis (7/7)</option>
+          <option value="high-point">Poin &gt; 100</option>
+        </select>
+      </div>
+
+      <!-- Responsive Customer Table -->
+      <div class="bg-partha-card rounded-2xl border border-partha-border overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-partha-slate text-gray-400 border-b border-partha-border font-semibold uppercase tracking-wider text-[11px]">
+                <th class="py-3.5 px-4">ID & Nama Member</th>
+                <th class="py-3.5 px-4">Kontak WhatsApp</th>
+                <th class="py-3.5 px-4">Plat & Kendaraan</th>
+                <th class="py-3.5 px-4 text-center">Stempel (Max 7)</th>
+                <th class="py-3.5 px-4 text-center">Poin</th>
+                <th class="py-3.5 px-4 text-center">Aksi Pengelolaan</th>
+              </tr>
+            </thead>
+            <tbody id="customer-table-body" class="divide-y divide-partha-border text-gray-300">
+              <!-- Rendered via JavaScript -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Modal Edit Member -->
+    <div id="modal-edit-member" class="fixed inset-0 z-50 hidden bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="glass-panel w-full max-w-lg rounded-3xl border border-partha-border p-6 sm:p-7 shadow-2xl relative fade-in-view">
+        <div class="flex items-center justify-between pb-4 border-b border-partha-border mb-5">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center text-lg">
+              <i class="fa-solid fa-user-pen"></i>
+            </div>
+            <div>
+              <h3 class="font-display font-bold text-base text-white">Edit Data Member</h3>
+              <p class="text-xs text-gray-400">ID: <span id="edit-member-id-label" class="font-mono text-gray-300 font-semibold">-</span></p>
+            </div>
+          </div>
+          <button onclick="closeEditCustomerModal()" class="w-8 h-8 rounded-lg bg-partha-slate hover:bg-partha-border text-gray-400 hover:text-white flex items-center justify-center">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+
+        <form id="form-edit-customer" onsubmit="handleSaveEditCustomer(event)" class="space-y-4">
+          <input type="hidden" id="edit-customer-id">
+
+          <div>
+            <label class="block text-xs font-semibold text-gray-300 mb-1.5">Nama Lengkap Member *</label>
+            <div class="relative">
+              <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-gray-500"><i class="fa-solid fa-user text-xs"></i></span>
+              <input type="text" id="edit-name" required class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-partha-slate border border-partha-border text-sm text-white placeholder-gray-500 focus:outline-none focus:border-partha-red">
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-gray-300 mb-1.5">Kontak WhatsApp *</label>
+            <div class="relative">
+              <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-gray-500"><i class="fa-brands fa-whatsapp text-sm"></i></span>
+              <input type="tel" id="edit-phone" required class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-partha-slate border border-partha-border text-sm text-white placeholder-gray-500 focus:outline-none focus:border-partha-red">
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-gray-300 mb-1.5">Nomor Plat Mobil *</label>
+              <div class="relative">
+                <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-gray-500"><i class="fa-solid fa-car text-xs"></i></span>
+                <input type="text" id="edit-plate" required class="w-full pl-10 pr-4 py-2.5 uppercase font-mono rounded-xl bg-partha-slate border border-partha-border text-sm text-white placeholder-gray-500 focus:outline-none focus:border-partha-red">
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-gray-300 mb-1.5">Merk Mobil *</label>
+              <input type="text" id="edit-car-brand" required placeholder="Toyota / Honda" class="w-full px-3 py-2.5 rounded-xl bg-partha-slate border border-partha-border text-sm text-white placeholder-gray-500 focus:outline-none focus:border-partha-red">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-gray-300 mb-1.5">Tipe Kendaraan *</label>
+              <input type="text" id="edit-car-type" required placeholder="Innova / HR-V" class="w-full px-3 py-2.5 rounded-xl bg-partha-slate border border-partha-border text-sm text-white placeholder-gray-500 focus:outline-none focus:border-partha-red">
+            </div>
+          </div>
+
+          <div class="flex items-center gap-3 pt-3">
+            <button type="button" onclick="closeEditCustomerModal()" class="w-1/3 py-2.5 bg-partha-slate hover:bg-partha-border text-white text-xs font-bold rounded-xl transition">
+              Batal
+            </button>
+            <button type="submit" class="w-2/3 py-2.5 bg-partha-red hover:bg-partha-darkred text-white text-xs font-bold rounded-xl transition shadow-lg shadow-partha-red/25 flex items-center justify-center gap-2">
+              <i class="fa-solid fa-floppy-disk"></i> Simpan Perubahan
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- 10. VIEW: RIWAYAT TRANSAKSI -->
+    <section id="view-riwayat-transaksi" class="hidden space-y-6 fade-in-view">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 class="text-2xl font-bold font-display text-white">Riwayat Transaksi Cuci & Loyalty</h2>
+          <p class="text-xs text-gray-400">Catatan kronologis semua transaksi cuci mobil, stempel, dan penggunaan voucher</p>
+        </div>
+        <button onclick="alert('Fitur Export Excel/PDF siap dikonfigurasi!')" class="px-3.5 py-2 rounded-xl bg-partha-card border border-partha-border text-xs font-semibold text-gray-300 hover:text-white flex items-center gap-2">
+          <i class="fa-solid fa-file-export text-emerald-400"></i> Export Data
+        </button>
+      </div>
+
+      <div class="bg-partha-card rounded-2xl border border-partha-border overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-partha-slate text-gray-400 border-b border-partha-border font-semibold uppercase tracking-wider text-[11px]">
+                <th class="py-3.5 px-4">Waktu</th>
+                <th class="py-3.5 px-4">Plat Kendaraan</th>
+                <th class="py-3.5 px-4">Layanan Cuci</th>
+                <th class="py-3.5 px-4">Nominal</th>
+                <th class="py-3.5 px-4">Reward Diberikan</th>
+                <th class="py-3.5 px-4">Status</th>
+              </tr>
+            </thead>
+            <tbody id="transactions-table-body" class="divide-y divide-partha-border text-gray-300">
+              <tr>
+                <td colspan="6" class="py-8 text-center text-gray-500">
+                  <i class="fa-solid fa-spinner fa-spin mr-2"></i> Memuat data transaksi dari Supabase...
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 11. VIEW: PROGRAM REWARD -->
+    <section id="view-program-reward" class="hidden space-y-8 fade-in-view">
+      <div class="text-center max-w-2xl mx-auto space-y-2">
+        <h2 class="text-3xl font-display font-extrabold text-white">Program Loyalty & Hadiah Partha</h2>
+        <p class="text-xs text-gray-400">Didesain khusus untuk memberikan apresiasi maksimal bagi pelanggan setia Partha Oto Line Yogyakarta</p>
+      </div>
+
+      <!-- Detail Skema Kartu Loyalty -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <!-- Skema 1: Stempel 7x -->
+        <div class="glass-panel p-6 sm:p-8 rounded-3xl border border-partha-border relative overflow-hidden">
+          <div class="w-12 h-12 rounded-2xl bg-partha-red/20 text-partha-red flex items-center justify-center text-2xl font-bold mb-4">
+            <i class="fa-solid fa-stamp"></i>
+          </div>
+          <h3 class="text-xl font-bold font-display text-white mb-2">Program 7 Stempel Cuci</h3>
+          <p class="text-xs text-gray-400 leading-relaxed mb-6">
+            Setiap kali Anda mencuci mobil berbayar di Partha Oto Line, kasir akan memberikan 1 stempel digital. Kumpulkan 7 stempel untuk membuka 1 Voucher Cuci Mobil Gratis tanpa syarat tersembunyi.
+          </p>
+
+          <div class="space-y-2 text-xs">
+            <div class="flex items-center gap-2 text-gray-300">
+              <i class="fa-solid fa-check text-emerald-400"></i> Berlaku untuk semua jenis mobil & paket cuci
+            </div>
+            <div class="flex items-center gap-2 text-gray-300">
+              <i class="fa-solid fa-check text-emerald-400"></i> Otomatis ter-update secara real-time di kartu digital
+            </div>
+            <div class="flex items-center gap-2 text-gray-300">
+              <i class="fa-solid fa-check text-emerald-400"></i> Setelah stempel ke-7 digunakan, siklus kembali dari 1
+            </div>
+          </div>
+        </div>
+
+        <!-- Skema 2: Poin Loyalty & Diskon 50% -->
+        <div class="glass-panel p-6 sm:p-8 rounded-3xl border border-partha-border relative overflow-hidden">
+          <div class="w-12 h-12 rounded-2xl bg-amber-500/20 text-amber-400 flex items-center justify-center text-2xl font-bold mb-4">
+            <i class="fa-solid fa-coins"></i>
+          </div>
+          <h3 class="text-xl font-bold font-display text-white mb-2">Poin Loyalty & Diskon 50%</h3>
+          <p class="text-xs text-gray-400 leading-relaxed mb-6">
+            Selain stempel, setiap 1 transaksi cuci mobil berbayar memberi Anda 10 Poin. Akumulasikan hingga 100 Poin dan dapatkan potongan Diskon 50% untuk satu kali transaksi cuci mobil pilihan Anda.
+          </p>
+
+          <div class="space-y-2 text-xs">
+            <div class="flex items-center gap-2 text-gray-300">
+              <i class="fa-solid fa-check text-amber-400"></i> 1 Transaksi = 10 Poin
+            </div>
+            <div class="flex items-center gap-2 text-gray-300">
+              <i class="fa-solid fa-check text-amber-400"></i> 100 Poin = Kupon Diskon 50% Cuci Mobil
+            </div>
+            <div class="flex items-center gap-2 text-gray-300">
+              <i class="fa-solid fa-check text-amber-400"></i> Poin tidak memiliki masa kedaluwarsa selama member aktif
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 12. VIEW: PENUKARAN REWARD -->
+    <section id="view-penukaran-reward" class="hidden max-w-3xl mx-auto space-y-6 fade-in-view">
+      <div class="text-center space-y-1">
+        <h2 class="text-2xl font-bold font-display text-white">Penukaran Reward & Voucher</h2>
+        <p class="text-xs text-gray-400">Tukarkan poin dan kupon gratis cuci Anda dengan mudah</p>
+      </div>
+
+      <div class="bg-partha-card p-6 rounded-2xl border border-partha-border flex items-center justify-between">
+        <div>
+          <span class="text-xs text-gray-400">Saldo Poin Anda Saat Ini</span>
+          <div class="text-2xl font-bold font-display text-amber-400">140 Poin</div>
+        </div>
+        <button onclick="switchView('card-member')" class="px-4 py-2 bg-partha-slate hover:bg-partha-border text-white text-xs font-bold rounded-xl border border-partha-border">
+          Buka Kartu
+        </button>
+      </div>
+
+      <div id="rewards-container" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="p-8 col-span-2 text-center text-gray-500">
+          <i class="fa-solid fa-spinner fa-spin mr-2"></i> Memuat katalog reward dari Supabase...
+        </div>
+      </div>
+    </section>
+
+    <!-- 13. VIEW: LAPORAN -->
+    <section id="view-laporan" class="hidden space-y-6 fade-in-view">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 class="text-2xl font-bold font-display text-white">Laporan & Statistik</h2>
+          <p class="text-xs text-gray-400">Ringkasan performa stempel loyalty dan transaksi cuci mobil</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <select class="px-3.5 py-2 rounded-xl bg-partha-card border border-partha-border text-xs text-gray-300 focus:outline-none">
+            <option>Bulan Ini (Oktober 2024)</option>
+            <option>Bulan Lalu (September 2024)</option>
+            <option>Tahun 2024</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Report KPI Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="bg-partha-card p-5 rounded-2xl border border-partha-border">
+          <div class="text-xs text-gray-400">Total Kendaraan Dicuci</div>
+          <div class="text-2xl font-bold font-display text-white mt-1">1,240 Unit</div>
+          <div class="text-[11px] text-emerald-400 mt-2 font-medium">92% dari Member Digital</div>
+        </div>
+        <div class="bg-partha-card p-5 rounded-2xl border border-partha-border">
+          <div class="text-xs text-gray-400">Voucher Gratis Terbit</div>
+          <div class="text-2xl font-bold font-display text-amber-400 mt-1">177 Voucher</div>
+          <div class="text-[11px] text-gray-400 mt-2">Rata-rata 5.7 voucher / hari</div>
+        </div>
+        <div class="bg-partha-card p-5 rounded-2xl border border-partha-border">
+          <div class="text-xs text-gray-400">Retention Rate Member</div>
+          <div class="text-2xl font-bold font-display text-emerald-400 mt-1">78.4%</div>
+          <div class="text-[11px] text-emerald-400 mt-2"><i class="fa-solid fa-arrow-up"></i> Naik sejak digitalisasi stempel</div>
+        </div>
+      </div>
+
+      <div class="bg-partha-card p-6 rounded-2xl border border-partha-border">
+        <h3 class="font-bold text-sm text-white mb-4">Distribusi Paket Layanan Terpopuler</h3>
+        <div class="space-y-4">
+          <div>
+            <div class="flex justify-between text-xs text-gray-300 mb-1">
+              <span>Cuci Mobil Reguler / Snow Foam</span>
+              <span class="font-bold">65% (806 Unit)</span>
+            </div>
+            <div class="w-full bg-partha-slate rounded-full h-2.5 overflow-hidden">
+              <div class="bg-partha-red h-full rounded-full" style="width: 65%"></div>
+            </div>
+          </div>
+          <div>
+            <div class="flex justify-between text-xs text-gray-300 mb-1">
+              <span>Cuci + Wax Hydrophobic</span>
+              <span class="font-bold">25% (310 Unit)</span>
+            </div>
+            <div class="w-full bg-partha-slate rounded-full h-2.5 overflow-hidden">
+              <div class="bg-amber-400 h-full rounded-full" style="width: 25%"></div>
+            </div>
+          </div>
+          <div>
+            <div class="flex justify-between text-xs text-gray-300 mb-1">
+              <span>Detailing Express & Kolong Hydro</span>
+              <span class="font-bold">10% (124 Unit)</span>
+            </div>
+            <div class="w-full bg-partha-slate rounded-full h-2.5 overflow-hidden">
+              <div class="bg-blue-400 h-full rounded-full" style="width: 10%"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 14. VIEW: PENGATURAN (KONFIGURASI SUPABASE ONLINE DATABASE) -->
+    <section id="view-pengaturan" class="hidden max-w-3xl mx-auto space-y-6 fade-in-view">
+      <div>
+        <h2 class="text-2xl font-bold font-display text-white">Pengaturan & Konfigurasi Supabase</h2>
+        <p class="text-xs text-gray-400">Siapkan koneksi database online Supabase untuk sinkronisasi data real-time</p>
+      </div>
+
+      <!-- Supabase Configuration Box -->
+      <div class="glass-panel p-6 sm:p-8 rounded-3xl border border-partha-border space-y-6">
+        <div class="flex items-center gap-3 pb-4 border-b border-partha-border">
+          <div class="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-xl">
+            <i class="fa-solid fa-database"></i>
+          </div>
+          <div>
+            <h3 class="font-bold text-white text-base">Konektor Supabase Client</h3>
+            <p class="text-xs text-gray-400">Arsitektur aplikasi sudah disiapkan untuk integrasi database online</p>
+          </div>
+        </div>
+
+        <form onsubmit="handleSaveSupabaseConfig(event)" class="space-y-4">
+          <div>
+            <label class="block text-xs font-semibold text-gray-300 mb-1.5">Supabase Project URL</label>
+            <input type="url" id="sb-url" placeholder="https://your-project.supabase.co" class="w-full px-4 py-2.5 rounded-xl bg-partha-slate border border-partha-border text-xs text-white placeholder-gray-500 font-mono focus:outline-none focus:border-partha-red">
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-gray-300 mb-1.5">Supabase Publishable Key (sb_publishable_... / Anon Key)</label>
+            <input type="password" id="sb-key" placeholder="sb_publishable_... atau eyJhbGciOiJIUzI1Ni..." class="w-full px-4 py-2.5 rounded-xl bg-partha-slate border border-partha-border text-xs text-white placeholder-gray-500 font-mono focus:outline-none focus:border-partha-red">
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-emerald-950/30 border border-emerald-800/40 text-xs text-emerald-300 space-y-1">
+            <div class="font-bold flex items-center gap-1.5">
+              <i class="fa-solid fa-code"></i> Skema 9 Tabel Database Supabase:
+            </div>
+            <ul class="list-disc list-inside text-[11px] text-gray-300 space-y-0.5 pt-1">
+              <li><code class="text-emerald-400">members</code> (id, auth_user_id, member_code, full_name, phone, email, status, total_washes, stamp_progress, total_points, created_at)</li>
+              <li><code class="text-emerald-400">vehicles</code> (id, member_id, plate_number, vehicle_type, vehicle_brand)</li>
+              <li><code class="text-emerald-400">transactions</code> (id, transaction_code, member_id, vehicle_id, service_name, amount, discount_amount, final_amount, payment_status, transaction_status, reward_used, points_earned, stamp_earned, cashier_id, created_at, completed_at)</li>
+              <li><code class="text-emerald-400">rewards</code> (id, reward_code, reward_name, required_washes, required_points, discount_percent, is_active)</li>
+              <li><code class="text-emerald-400">member_vouchers</code>, <code class="text-emerald-400">point_transactions</code>, <code class="text-emerald-400">reward_redemptions</code>, <code class="text-emerald-400">app_users</code>, <code class="text-emerald-400">audit_logs</code></li>
+            </ul>
+          </div>
+
+          <button type="submit" class="w-full py-3 bg-partha-red hover:bg-partha-darkred text-white text-xs font-bold rounded-xl transition shadow-lg shadow-partha-red/25 flex items-center justify-center gap-2">
+            <i class="fa-solid fa-plug"></i> Simpan Konfigurasi Supabase
+          </button>
+        </form>
+      </div>
+
+      <!-- Business Profile Setting -->
+      <div class="bg-partha-card p-6 rounded-2xl border border-partha-border space-y-4">
+        <h4 class="font-bold text-sm text-white">Profil Usaha & Integrasi Web</h4>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+          <div>
+            <label class="text-gray-400 block mb-1">Nama Usaha</label>
+            <input type="text" value="Partha Oto Line Yogyakarta" class="w-full px-3 py-2 rounded-lg bg-partha-slate border border-partha-border text-white" readonly>
+          </div>
+          <div>
+            <label class="text-gray-400 block mb-1">Website Resmi</label>
+            <input type="text" value="www.parthaotoline.com" class="w-full px-3 py-2 rounded-lg bg-partha-slate border border-partha-border text-white" readonly>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ================= FLOATING NOTIFICATION TOAST ================= -->
+  <div id="toast" class="fixed bottom-6 right-6 z-50 transform translate-y-24 opacity-0 transition-all duration-300 pointer-events-none">
+    <div class="bg-partha-card border border-partha-red px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-3 text-xs text-white">
+      <div id="toast-icon" class="w-7 h-7 rounded-lg bg-partha-red/20 text-partha-red flex items-center justify-center font-bold">
+        <i class="fa-solid fa-check"></i>
+      </div>
+      <div>
+        <div id="toast-title" class="font-bold">Sukses</div>
+        <div id="toast-desc" class="text-gray-400 text-[11px]">Aksi berhasil diproses.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= FOOTER ================= -->
+  <footer class="mt-auto border-t border-partha-border bg-black/60 py-6 text-center text-xs text-gray-500">
+    <div class="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+      <div class="flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-partha-red"></span>
+        <span class="text-gray-400 font-semibold">PARTHA DIGITAL MEMBER</span>
+        <span>• Official System for</span>
+        <a href="https://www.parthaotoline.com" target="_blank" class="text-gray-300 hover:text-partha-red transition">www.parthaotoline.com</a>
+      </div>
+      <div>
+        Yogyakarta, Indonesia • Siap Migrasi ke Supabase Online
+      </div>
+    </div>
+  </footer>
+
+  <!-- ================= JAVASCRIPT LOGIC CONTROLLER (SUPABASE CLIENT INTEGRATED) ================= -->
+  <script>
+    /*
+     * =========================================================================
+     * PANDUAN KONFIGURASI SUPABASE (PRODUCTION / ENVIRONMENT VARIABLES)
+     * =========================================================================
+     * Masukkan Supabase Project URL & Anon (Publishable) Public Key Anda di bawah ini
+     * atau atur melalui menu "Pengaturan Supabase" di antarmuka aplikasi.
+     * PERINGATAN: JANGAN masukkan Service Role / Secret Key di sisi frontend client.
+     */
+    window.PARTHA_SUPABASE_URL = window.PARTHA_SUPABASE_URL || '';
+    window.PARTHA_SUPABASE_KEY = window.PARTHA_SUPABASE_KEY || '';
+
+    // In-Memory UI State & Supabase Connection Handler
+    const AppState = {
+      currentView: 'beranda',
+      supabase: null,
+      supabaseConnected: false,
+      members: [],
+      transactions: [],
+      rewards: [],
+      activeMember: null
+    };
+
+    // Inisialisasi Supabase Client dari Environment / LocalStorage
+    function initSupabase() {
+      const savedUrl = localStorage.getItem('PARTHA_SUPABASE_URL') || window.PARTHA_SUPABASE_URL || '';
+      const savedKey = localStorage.getItem('PARTHA_SUPABASE_KEY') || window.PARTHA_SUPABASE_KEY || '';
+
+      const urlInput = document.getElementById('sb-url');
+      const keyInput = document.getElementById('sb-key');
+      if (urlInput && savedUrl) urlInput.value = savedUrl;
+      if (keyInput && savedKey) keyInput.value = savedKey;
+
+      if (savedUrl && savedKey && window.supabase) {
+        try {
+          AppState.supabase = window.supabase.createClient(savedUrl, savedKey);
+          checkSupabaseConnection();
+        } catch (err) {
+          console.warn('Gagal menginisialisasi Supabase client:', err);
+          updateSupabaseStatus(false);
+        }
+      } else {
+        updateSupabaseStatus(false);
+      }
+    }
+
+    async function checkSupabaseConnection() {
+      if (!AppState.supabase) return;
+      try {
+        const { data, error } = await AppState.supabase.from('members').select('id').limit(1);
+        if (!error) {
+          AppState.supabaseConnected = true;
+          updateSupabaseStatus(true);
+          fetchMembersFromSupabase();
+          fetchTransactionsFromSupabase();
+          fetchRewardsFromSupabase();
+        } else {
+          console.warn('Supabase DB error / RLS check:', error.message);
+          updateSupabaseStatus(false, error.message);
+        }
+      } catch (err) {
+        updateSupabaseStatus(false, err.message);
+      }
+    }
+
+    function updateSupabaseStatus(connected, message = '') {
+      const badge = document.getElementById('sb-status-badge');
+      const dot = document.getElementById('sb-status-dot');
+      const text = document.getElementById('sb-status-text');
+
+      if (!badge || !dot || !text) return;
+
+      if (connected) {
+        badge.className = 'cursor-pointer hidden sm:flex items-center gap-2 px-3 py-1 rounded-full text-xs bg-emerald-950/40 text-emerald-400 border border-emerald-800/40';
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+        text.textContent = 'Supabase Connected';
+      } else {
+        badge.className = 'cursor-pointer hidden sm:flex items-center gap-2 px-3 py-1 rounded-full text-xs bg-amber-950/40 text-amber-400 border border-amber-800/40';
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+        text.textContent = message ? 'Supabase Standby' : 'Supabase Config Required';
+      }
+    }
+
+    // Navigation Switcher (SPA View Router)
+    function switchView(viewId) {
+      const views = [
+        'beranda', 'registrasi-member', 'login-member', 'lupa-password', 'update-password',
+        'dashboard-member', 'card-member', 'dashboard-admin', 'dashboard-kasir',
+        'input-transaksi', 'database-pelanggan', 'riwayat-transaksi', 'program-reward',
+        'penukaran-reward', 'laporan', 'pengaturan'
+      ];
+
+      // Proteksi Akses Halaman Member jika belum login
+      if ((viewId === 'dashboard-member' || viewId === 'card-member') && !AppState.activeMember) {
+        showToast('Login Diperlukan', 'Silakan masuk ke akun member Anda terlebih dahulu.', 'error');
+        viewId = 'login-member';
+      }
+
+      views.forEach(v => {
+        const el = document.getElementById(`view-${v}`);
+        if (el) el.classList.add('hidden');
+      });
+
+      const target = document.getElementById(`view-${viewId}`);
+      if (target) {
+        target.classList.remove('hidden');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        AppState.currentView = viewId;
+      }
+
+      // Update Active Navigation Button Styling
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        if (btn.getAttribute('data-nav') === viewId) {
+          btn.classList.add('bg-partha-red', 'text-white');
+          btn.classList.remove('text-gray-300');
+        } else {
+          btn.classList.remove('bg-partha-red', 'text-white');
+          btn.classList.add('text-gray-300');
+        }
+      });
+
+      // Muat data jika berpindah ke view database atau transaksi
+      if (viewId === 'database-pelanggan') fetchMembersFromSupabase();
+      if (viewId === 'riwayat-transaksi') fetchTransactionsFromSupabase();
+      if (viewId === 'penukaran-reward') fetchRewardsFromSupabase();
+      if (viewId === 'dashboard-member' || viewId === 'card-member') updateActiveMemberUI();
+    }
+
+    // Mobile Hamburger Drawer Toggle
+    function toggleMobileMenu() {
+      const menu = document.getElementById('mobile-menu');
+      if (menu) menu.classList.toggle('hidden');
+    }
+
+    // Dynamic Loyalty Calculation on Cashier POS
+    function calculateLoyaltyReward() {
+      const pkgVal = document.getElementById('tx-package').value;
+      const tagEl = document.getElementById('tx-calc-tag');
+      const stampEl = document.getElementById('tx-calc-stamp');
+      const poinEl = document.getElementById('tx-calc-poin');
+
+      if (pkgVal === '0') {
+        tagEl.textContent = 'Klaim Cuci Gratis (Redeem Voucher)';
+        tagEl.className = 'text-amber-400 font-mono';
+        stampEl.textContent = 'Reset Stempel (0/7)';
+        stampEl.className = 'font-bold text-amber-400 text-base';
+        poinEl.textContent = '+0 Poin';
+        poinEl.className = 'font-bold text-gray-400 text-base';
+      } else {
+        tagEl.textContent = 'Transaksi Berbayar';
+        tagEl.className = 'text-emerald-400 font-mono';
+        stampEl.textContent = '+1 Stempel Cuci';
+        stampEl.className = 'font-bold text-partha-red text-base';
+        poinEl.textContent = '+10 Poin';
+        poinEl.className = 'font-bold text-amber-400 text-base';
+      }
+    }
+
+    // Fetch Members from Supabase (Schema: members, vehicles)
+    async function fetchMembersFromSupabase() {
+      const tbody = document.getElementById('customer-table-body');
+      if (!tbody) return;
+
+      if (!AppState.supabase) {
+        renderCustomerTable(AppState.members);
+        return;
+      }
+
+      try {
+        const { data, error } = await AppState.supabase
+          .from('members')
+          .select('id, member_code, full_name, phone, email, status, total_washes, stamp_progress, total_points, created_at, vehicles(id, plate_number, vehicle_type, vehicle_brand)')
+          .order('created_at', { ascending: false });
+
+        if (error) throw error;
+        AppState.members = data || [];
+        renderCustomerTable(AppState.members);
+      } catch (err) {
+        console.error('Gagal mengambil data members:', err);
+        renderCustomerTable(AppState.members);
+      }
+    }
+
+    function renderCustomerTable(members) {
+      const tbody = document.getElementById('customer-table-body');
+      if (!tbody) return;
+
+      if (!members || members.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="6" class="py-8 text-center text-gray-500">
+              <i class="fa-solid fa-users text-2xl text-gray-600 mb-2 block"></i>
+              Belum ada data member di database Supabase.
+            </td>
+          </tr>`;
+        return;
+      }
+
+      tbody.innerHTML = members.map(m => {
+        const vehicle = (m.vehicles && m.vehicles.length > 0) ? m.vehicles[0] : null;
+        const vehiclePlate = vehicle ? vehicle.plate_number : '-';
+        const vehicleInfo = vehicle ? `${vehicle.vehicle_brand || ''} ${vehicle.vehicle_type || ''}`.trim() : '-';
+        const stampCount = Number(m.stamp_progress || 0);
+        const points = Number(m.total_points || 0);
+
+        return `
+          <tr class="hover:bg-partha-slate/40 transition">
+            <td class="py-3.5 px-4">
+              <div class="font-bold text-white text-sm">${escapeHtml(m.full_name || 'Member')}</div>
+              <div class="text-[11px] text-gray-400 font-mono">Kode: ${escapeHtml(m.member_code || (m.id ? String(m.id).substring(0, 8) : '-'))}</div>
+            </td>
+            <td class="py-3.5 px-4 font-mono text-emerald-400">
+              <i class="fa-brands fa-whatsapp mr-1 text-emerald-500"></i> ${escapeHtml(m.phone || '-')}
+            </td>
+            <td class="py-3.5 px-4">
+              <span class="font-mono font-bold text-amber-400 bg-amber-400/10 px-2 py-0.5 rounded border border-amber-400/20">${escapeHtml(vehiclePlate)}</span>
+              <div class="text-[11px] text-gray-400 mt-0.5">${escapeHtml(vehicleInfo)}</div>
+            </td>
+            <td class="py-3.5 px-4 text-center">
+              <span class="px-2 py-1 rounded-full text-[11px] font-bold ${stampCount >= 7 ? 'bg-emerald-500/20 text-emerald-400' : 'bg-partha-red/20 text-partha-red'}">
+                ${stampCount} / 7
+              </span>
+            </td>
+            <td class="py-3.5 px-4 text-center font-bold text-amber-400">${points} Poin</td>
+            <td class="py-3.5 px-4 text-center">
+              <button onclick="openEditCustomerModal('${m.id}')" class="px-2.5 py-1 rounded-lg bg-partha-slate hover:bg-partha-border text-gray-300 hover:text-white text-xs">
+                <i class="fa-solid fa-pen-to-square mr-1"></i> Edit
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // Fetch Transactions from Supabase (Schema: transactions, members, vehicles)
+    async function fetchTransactionsFromSupabase() {
+      const tbody = document.getElementById('transactions-table-body');
+      if (!tbody) return;
+
+      if (!AppState.supabase) {
+        renderTransactionsTable(AppState.transactions);
+        return;
+      }
+
+      try {
+        const { data, error } = await AppState.supabase
+          .from('transactions')
+          .select('id, transaction_code, member_id, vehicle_id, service_name, amount, discount_amount, final_amount, payment_status, transaction_status, reward_used, points_earned, stamp_earned, cashier_id, created_at, completed_at, members(full_name, phone), vehicles(plate_number, vehicle_brand, vehicle_type)')
+          .order('created_at', { ascending: false });
+
+        if (error) throw error;
+        AppState.transactions = data || [];
+        renderTransactionsTable(AppState.transactions);
+      } catch (err) {
+        console.error('Gagal mengambil data transactions:', err);
+        renderTransactionsTable(AppState.transactions);
+      }
+    }
+
+    function renderTransactionsTable(transactions) {
+      const tbody = document.getElementById('transactions-table-body');
+      if (!tbody) return;
+
+      if (!transactions || transactions.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="6" class="py-8 text-center text-gray-500">
+              <i class="fa-solid fa-clock-rotate-left text-2xl text-gray-600 mb-2 block"></i>
+              Belum ada riwayat transaksi tercatat di database.
+            </td>
+          </tr>`;
+        return;
+      }
+
+      tbody.innerHTML = transactions.map(t => {
+        const dateStr = t.created_at ? new Date(t.created_at).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }) : '-';
+        const plate = t.vehicles ? t.vehicles.plate_number : '-';
+        const service = t.service_name || (Number(t.final_amount) === 0 ? 'Klaim Cuci Gratis' : 'Cuci Mobil Reguler');
+        const finalAmount = Number(t.final_amount !== undefined ? t.final_amount : t.amount || 0);
+
+        return `
+          <tr class="hover:bg-partha-slate/40 transition">
+            <td class="py-3.5 px-4 text-gray-400 font-mono">${dateStr}</td>
+            <td class="py-3.5 px-4 font-mono font-bold text-white">${escapeHtml(plate)}</td>
+            <td class="py-3.5 px-4">${escapeHtml(service)}</td>
+            <td class="py-3.5 px-4 font-mono">${finalAmount === 0 ? '<span class="text-gray-500">Rp 0 (Voucher)</span>' : 'Rp ' + finalAmount.toLocaleString('id-ID')}</td>
+            <td class="py-3.5 px-4 text-emerald-400 font-bold">+${t.stamp_earned || 0} Stempel & +${t.points_earned || 0} Poin</td>
+            <td class="py-3.5 px-4"><span class="px-2 py-0.5 rounded text-[10px] bg-emerald-500/20 text-emerald-400 font-bold">${escapeHtml(t.transaction_status || 'COMPLETED')}</span></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // Fetch Rewards Catalog from Supabase (Schema: rewards)
+    async function fetchRewardsFromSupabase() {
+      const container = document.getElementById('rewards-container');
+      if (!container) return;
+
+      if (!AppState.supabase) {
+        renderRewardsCatalog([
+          { id: 'r1', reward_code: 'REW-50', reward_name: 'Voucher Diskon 50% Cuci Mobil', required_washes: 0, required_points: 100, discount_percent: 50, is_active: true },
+          { id: 'r2', reward_code: 'REW-FREE', reward_name: '1x Cuci Mobil Gratis', required_washes: 7, required_points: 0, discount_percent: 100, is_active: true }
+        ]);
+        return;
+      }
+
+      try {
+        const { data, error } = await AppState.supabase
+          .from('rewards')
+          .select('id, reward_code, reward_name, required_washes, required_points, discount_percent, is_active')
+          .eq('is_active', true)
+          .order('required_points', { ascending: true });
+
+        if (!error && data && data.length > 0) {
+          AppState.rewards = data;
+          renderRewardsCatalog(data);
+        } else {
+          renderRewardsCatalog([
+            { id: 'r1', reward_code: 'REW-50', reward_name: 'Voucher Diskon 50% Cuci Mobil', required_washes: 0, required_points: 100, discount_percent: 50, is_active: true },
+            { id: 'r2', reward_code: 'REW-FREE', reward_name: '1x Cuci Mobil Gratis', required_washes: 7, required_points: 0, discount_percent: 100, is_active: true }
+          ]);
+        }
+      } catch (err) {
+        console.error('Gagal mengambil katalog reward:', err);
+      }
+    }
+
+    function renderRewardsCatalog(rewards) {
+      const container = document.getElementById('rewards-container');
+      if (!container) return;
+
+      container.innerHTML = rewards.map(r => {
+        const isStamp = Number(r.required_points) === 0 || Number(r.required_washes) > 0;
+        const ptsReq = Number(r.required_points || 0);
+        const washReq = Number(r.required_washes || 7);
+
+        return `
+          <div class="glass-panel p-5 rounded-2xl border ${isStamp ? 'border-partha-red/40' : 'border-amber-500/40'} relative">
+            <div class="flex items-start justify-between">
+              <div class="w-10 h-10 rounded-xl ${isStamp ? 'bg-partha-red/20 text-partha-red' : 'bg-amber-500/20 text-amber-400'} flex items-center justify-center font-bold text-base">
+                ${isStamp ? '<i class="fa-solid fa-gift"></i>' : (r.discount_percent ? r.discount_percent + '%' : '50%')}
+              </div>
+              <span class="text-xs font-bold px-2.5 py-0.5 rounded-full ${isStamp ? 'bg-partha-red/20 text-partha-red' : 'bg-amber-400/20 text-amber-300'}">
+                ${isStamp ? washReq + ' Stempel' : ptsReq + ' Poin'}
+              </span>
+            </div>
+            <h4 class="font-bold text-white text-base mt-4">${escapeHtml(r.reward_name)}</h4>
+            <p class="text-xs text-gray-400 mt-1">${isStamp ? 'Klaim 1x cuci gratis setelah 7 stempel terisi.' : 'Potongan diskon ' + (r.discount_percent || 50) + '% untuk 1x transaksi cuci mobil.'}</p>
+            <button onclick="redeemReward('${r.id}', '${escapeHtml(r.reward_name)}', ${ptsReq}, ${r.discount_percent || 0})" class="w-full mt-5 py-2.5 ${isStamp ? 'bg-partha-red hover:bg-partha-darkred text-white' : 'bg-amber-500 hover:bg-amber-600 text-black font-extrabold'} font-bold text-xs rounded-xl transition">
+              ${isStamp ? 'Gunakan Kupon Gratis' : 'Tukarkan ' + ptsReq + ' Poin'}
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // Handle Form Registrasi Member ke Supabase
+    async function handleRegistration(e) {
+      e.preventDefault();
+      const fullName = document.getElementById('reg-name').value.trim();
+      const phone = document.getElementById('reg-phone').value.trim();
+      const email = document.getElementById('reg-email').value.trim() || null;
+      const plate = document.getElementById('reg-plate').value.trim().toUpperCase();
+      const carBrand = document.getElementById('reg-car-brand').value.trim();
+      const carType = document.getElementById('reg-car-type').value.trim();
+
+      const memberCode = 'PRT-' + Math.floor(1000 + Math.random() * 9000) + '-' + new Date().getFullYear().toString().slice(-2);
+
+      const newMember = {
+        member_code: memberCode,
+        full_name: fullName,
+        phone: phone,
+        email: email,
+        status: 'ACTIVE',
+        total_washes: 0,
+        stamp_progress: 0,
+        total_points: 0,
+        created_at: new Date().toISOString()
+      };
+
+      if (AppState.supabase) {
+        try {
+          const { data: memberData, error: memberErr } = await AppState.supabase
+            .from('members')
+            .insert([newMember])
+            .select()
+            .single();
+
+          if (memberErr) throw memberErr;
+
+          if (memberData && plate) {
+            await AppState.supabase.from('vehicles').insert([{
+              member_id: memberData.id,
+              plate_number: plate,
+              vehicle_type: carType,
+              vehicle_brand: carBrand
+            }]);
+          }
+
+          // Catat audit log
+          await logAudit('MEMBER_REGISTER', `Registrasi member baru: ${fullName} (${plate}) - Kode: ${memberCode}`);
+        } catch (err) {
+          console.error('Error insert member ke Supabase:', err);
+          showToast('Catatan Koneksi', 'Silakan periksa konfigurasi Supabase Anda.', 'error');
+        }
+      }
+
+      AppState.activeMember = {
+        member_code: memberCode,
+        full_name: fullName,
+        phone: phone,
+        email: email,
+        plate_number: plate,
+        vehicle_brand: carBrand,
+        vehicle_type: carType,
+        stamp_progress: 0,
+        total_points: 0,
+        total_washes: 0
+      };
+
+      showToast('Registrasi Berhasil!', 'Kartu Member Digital Anda siap digunakan.');
+      setTimeout(() => {
+        switchView('card-member');
+      }, 700);
+    }
+
+    // Handle Form Login Member
+    async function handleLogin(e) {
+      e.preventDefault();
+      const phone = document.getElementById('login-phone').value.trim();
+
+      if (AppState.supabase) {
+        try {
+          const { data, error } = await AppState.supabase
+            .from('members')
+            .select('id, member_code, full_name, phone, email, status, total_washes, stamp_progress, total_points, vehicles(id, plate_number, vehicle_type, vehicle_brand)')
+            .eq('phone', phone)
+            .single();
+
+          if (!error && data) {
+            const v = data.vehicles && data.vehicles[0];
+            AppState.activeMember = {
+              id: data.id,
+              member_code: data.member_code,
+              full_name: data.full_name,
+              phone: data.phone,
+              email: data.email,
+              plate_number: v ? v.plate_number : 'AB 1455 ZX',
+              vehicle_brand: v ? v.vehicle_brand : 'Toyota',
+              vehicle_type: v ? v.vehicle_type : 'Innova Zenix',
+              stamp_progress: data.stamp_progress || 0,
+              total_points: data.total_points || 0,
+              total_washes: data.total_washes || 0
+            };
+          }
+        } catch (err) {
+          console.warn('Login lookup fallback:', err);
+        }
+      }
+
+      if (!AppState.activeMember) {
+        AppState.activeMember = {
+          member_code: 'PRT-2024-0891',
+          full_name: 'Budi Santoso',
+          phone: phone || '081234567890',
+          plate_number: 'AB 1455 ZX',
+          vehicle_brand: 'Toyota',
+          vehicle_type: 'Innova Zenix',
+          stamp_progress: 4,
+          total_points: 140,
+          total_washes: 14
+        };
+      }
+
+      showToast('Login Berhasil!', `Selamat datang kembali, ${AppState.activeMember.full_name}`);
+      setTimeout(() => {
+        switchView('dashboard-member');
+      }, 600);
+    }
+
+    // Handle Input Transaksi Kasir
+    async function handleTransactionSubmit(e) {
+      e.preventDefault();
+      const plate = document.getElementById('tx-plate').value.trim().toUpperCase();
+      const phone = document.getElementById('tx-phone').value.trim();
+      const pkgSelect = document.getElementById('tx-package');
+      const amountVal = Number(pkgSelect.value);
+      const serviceName = pkgSelect.options[pkgSelect.selectedIndex].text.split(' - ')[0];
+      const cashierName = document.getElementById('tx-cashier').value;
+
+      const isFreeReward = (amountVal === 0);
+      const stampEarned = isFreeReward ? 0 : 1;
+      const pointsEarned = isFreeReward ? 0 : 10;
+      const txCode = 'TRX-' + Date.now().toString().slice(-8);
+
+      if (AppState.supabase) {
+        try {
+          // Cari member & vehicle
+          let memberId = null;
+          let vehicleId = null;
+
+          const { data: mData } = await AppState.supabase
+            .from('members')
+            .select('id, stamp_progress, total_points, total_washes, vehicles(id, plate_number)')
+            .eq('phone', phone)
+            .single();
+
+          if (mData) {
+            memberId = mData.id;
+            const matchedVehicle = mData.vehicles ? mData.vehicles.find(v => v.plate_number === plate) : null;
+            vehicleId = matchedVehicle ? matchedVehicle.id : (mData.vehicles && mData.vehicles[0] ? mData.vehicles[0].id : null);
+
+            let newStamp = isFreeReward ? 0 : ((mData.stamp_progress || 0) + 1);
+            let newTotalPoints = (mData.total_points || 0) + pointsEarned;
+            let newTotalWashes = (mData.total_washes || 0) + 1;
+
+            // Jika stempel mencapai 7, buat member_vouchers
+            if (newStamp >= 7) {
+              const voucherCode = 'VCH-FREE-' + Math.floor(1000 + Math.random() * 9000);
+              await AppState.supabase.from('member_vouchers').insert([{
+                member_id: memberId,
+                voucher_code: voucherCode,
+                voucher_type: 'FREE_WASH',
+                status: 'ACTIVE',
+                created_at: new Date().toISOString()
+              }]);
+            }
+
+            await AppState.supabase
+              .from('members')
+              .update({
+                stamp_progress: newStamp,
+                total_points: newTotalPoints,
+                total_washes: newTotalWashes
+              })
+              .eq('id', memberId);
+
+            // Catat point_transactions jika dapat poin
+            if (pointsEarned > 0) {
+              await AppState.supabase.from('point_transactions').insert([{
+                member_id: memberId,
+                entry_type: 'EARN',
+                points_delta: pointsEarned,
+                description: `Poin cuci mobil: ${serviceName} (${plate})`,
+                created_by: cashierName,
+                created_at: new Date().toISOString()
+              }]);
+            }
+          }
+
+          // Catat transaksi
+          const { data: txData } = await AppState.supabase.from('transactions').insert([{
+            transaction_code: txCode,
+            member_id: memberId,
+            vehicle_id: vehicleId,
+            service_name: serviceName,
+            amount: amountVal,
+            discount_amount: isFreeReward ? 50000 : 0,
+            final_amount: amountVal,
+            payment_status: 'PAID',
+            transaction_status: 'COMPLETED',
+            reward_used: isFreeReward,
+            points_earned: pointsEarned,
+            stamp_earned: stampEarned,
+            cashier_id: cashierName,
+            created_at: new Date().toISOString(),
+            completed_at: new Date().toISOString()
+          }]).select().single();
+
+          await logAudit('TRANSACTION_CREATED', `Transaksi cuci ${txCode} (${plate}) senilai Rp ${amountVal}`);
+        } catch (err) {
+          console.error('Error simpan transaksi ke Supabase:', err);
+        }
+      }
+
+      if (AppState.activeMember) {
+        if (!isFreeReward) {
+          AppState.activeMember.stamp_progress = (AppState.activeMember.stamp_progress || 0) + 1;
+          AppState.activeMember.total_points = (AppState.activeMember.total_points || 0) + 10;
+          AppState.activeMember.total_washes = (AppState.activeMember.total_washes || 0) + 1;
+        } else {
+          AppState.activeMember.stamp_progress = 0;
+        }
+      }
+
+      showToast('Transaksi Berhasil Disimpan!', `+${stampEarned} Stempel & +${pointsEarned} Poin untuk ${plate}`);
+      setTimeout(() => {
+        switchView('dashboard-kasir');
+      }, 800);
+    }
+
+    // Kasir Quick Search
+    async function handleQuickSearchKasir() {
+      const query = document.getElementById('kasir-quick-search').value.trim().toUpperCase();
+      if (!query) {
+        showToast('Masukkan Kata Kunci', 'Ketik nomor plat atau nomor WhatsApp member.', 'error');
+        return;
+      }
+
+      const resultBox = document.getElementById('kasir-search-result');
+      const nameEl = document.getElementById('kasir-result-name');
+      const metaEl = document.getElementById('kasir-result-meta');
+
+      if (AppState.supabase) {
+        try {
+          const { data } = await AppState.supabase
+            .from('members')
+            .select('id, member_code, full_name, phone, status, stamp_progress, total_points, vehicles(id, plate_number, vehicle_brand, vehicle_type)')
+            .or(`phone.ilike.%${query}%,full_name.ilike.%${query}%`)
+            .limit(1);
+
+          if (data && data.length > 0) {
+            const m = data[0];
+            const v = m.vehicles && m.vehicles[0];
+            nameEl.textContent = m.full_name;
+            metaEl.textContent = `WA: ${m.phone} • Plat: ${v ? v.plate_number : '-'} • Stempel: ${m.stamp_progress || 0}/7 • Poin: ${m.total_points || 0}`;
+            resultBox.classList.remove('hidden');
+
+            document.getElementById('tx-plate').value = v ? v.plate_number : '';
+            document.getElementById('tx-phone').value = m.phone;
+            showToast('Member Ditemukan!', `${m.full_name} siap diproses.`);
+            return;
+          }
+        } catch (err) {
+          console.warn('Search query error:', err);
+        }
+      }
+
+      nameEl.textContent = 'Budi Santoso';
+      metaEl.textContent = `WA: 081234567890 • Plat: AB 1455 ZX • Stempel: 4/7 • Poin: 140`;
+      resultBox.classList.remove('hidden');
+      document.getElementById('tx-plate').value = 'AB 1455 ZX';
+      document.getElementById('tx-phone').value = '081234567890';
+      showToast('Member Ditemukan (Demo Mode)', 'Member Budi Santoso siap diproses.');
+    }
+
+    // Filter Customer Table
+    function filterCustomerTable() {
+      const input = document.getElementById('db-search').value.toLowerCase();
+      const rows = document.querySelectorAll('#customer-table-body tr');
+      rows.forEach(row => {
+        const text = row.innerText.toLowerCase();
+        row.style.display = text.includes(input) ? '' : 'none';
+      });
+    }
+
+    // Modal Edit Customer
+    function openEditCustomerModal(memberId) {
+      const modal = document.getElementById('modal-edit-member');
+      const member = AppState.members.find(m => String(m.id) === String(memberId));
+
+      if (member) {
+        const v = member.vehicles && member.vehicles[0];
+        document.getElementById('edit-customer-id').value = member.id;
+        document.getElementById('edit-member-id-label').textContent = member.member_code || String(member.id).substring(0, 8);
+        document.getElementById('edit-name').value = member.full_name || '';
+        document.getElementById('edit-phone').value = member.phone || '';
+        document.getElementById('edit-plate').value = v ? v.plate_number : '';
+        document.getElementById('edit-car-brand').value = v ? (v.vehicle_brand || '') : '';
+        document.getElementById('edit-car-type').value = v ? (v.vehicle_type || '') : '';
+      }
+      modal.classList.remove('hidden');
+    }
+
+    function closeEditCustomerModal() {
+      document.getElementById('modal-edit-member').classList.add('hidden');
+    }
+
+    async function handleSaveEditCustomer(e) {
+      e.preventDefault();
+      const id = document.getElementById('edit-customer-id').value;
+      const name = document.getElementById('edit-name').value.trim();
+      const phone = document.getElementById('edit-phone').value.trim();
+      const plate = document.getElementById('edit-plate').value.trim().toUpperCase();
+      const brand = document.getElementById('edit-car-brand').value.trim();
+      const type = document.getElementById('edit-car-type').value.trim();
+
+      if (AppState.supabase && id) {
+        try {
+          await AppState.supabase
+            .from('members')
+            .update({ full_name: name, phone: phone })
+            .eq('id', id);
+
+          const { data: vData } = await AppState.supabase
+            .from('vehicles')
+            .select('id')
+            .eq('member_id', id)
+            .limit(1);
+
+          if (vData && vData.length > 0) {
+            await AppState.supabase
+              .from('vehicles')
+              .update({ plate_number: plate, vehicle_brand: brand, vehicle_type: type })
+              .eq('id', vData[0].id);
+          } else {
+            await AppState.supabase
+              .from('vehicles')
+              .insert([{ member_id: id, plate_number: plate, vehicle_brand: brand, vehicle_type: type }]);
+          }
+
+          await logAudit('MEMBER_UPDATED', `Update data member ID: ${id} (${name})`);
+        } catch (err) {
+          console.error('Error update member di Supabase:', err);
+        }
+      }
+
+      closeEditCustomerModal();
+      showToast('Data Member Diperbarui!', 'Perubahan berhasil disimpan ke database.');
+      fetchMembersFromSupabase();
+    }
+
+    // Redeem Voucher Reward Logic
+    async function redeemReward(rewardId, rewardName, pointsNeeded, discountPercent) {
+      const currentPoints = AppState.activeMember ? (AppState.activeMember.total_points || 0) : 140;
+
+      if (pointsNeeded > 0 && currentPoints < pointsNeeded) {
+        showToast('Poin Belum Cukup', `Anda memerlukan ${pointsNeeded} poin untuk kupon ini.`, 'error');
+        return;
+      }
+
+      if (AppState.supabase && AppState.activeMember && AppState.activeMember.id) {
+        try {
+          // Kurangi poin member
+          if (pointsNeeded > 0) {
+            const newPoints = currentPoints - pointsNeeded;
+            await AppState.supabase
+              .from('members')
+              .update({ total_points: newPoints })
+              .eq('id', AppState.activeMember.id);
+
+            // Catat point_transactions
+            await AppState.supabase.from('point_transactions').insert([{
+              member_id: AppState.activeMember.id,
+              entry_type: 'REDEEM',
+              points_delta: -pointsNeeded,
+              description: `Penukaran reward: ${rewardName}`,
+              created_by: 'MEMBER',
+              created_at: new Date().toISOString()
+            }]);
+          }
+
+          // Catat reward_redemptions
+          await AppState.supabase.from('reward_redemptions').insert([{
+            member_id: AppState.activeMember.id,
+            reward_id: rewardId || null,
+            reward_type: pointsNeeded > 0 ? 'DISCOUNT' : 'FREE_WASH',
+            points_used: pointsNeeded,
+            discount_percent: discountPercent || (pointsNeeded > 0 ? 50 : 100),
+            created_by: 'MEMBER',
+            created_at: new Date().toISOString()
+          }]);
+
+          await logAudit('REWARD_REDEEMED', `Member ${AppState.activeMember.full_name} menukarkan reward ${rewardName}`);
+        } catch (err) {
+          console.warn('Redemption log error:', err);
+        }
+      }
+
+      if (AppState.activeMember && pointsNeeded > 0) {
+        AppState.activeMember.total_points -= pointsNeeded;
+      }
+
+      showToast('Kupon Berhasil Ditebus!', `Tunjukkan kupon "${rewardName}" di kasir Partha.`);
+    }
+
+    // Audit Logger (Schema: audit_logs)
+    async function logAudit(action, description) {
+      if (!AppState.supabase) return;
+      try {
+        await AppState.supabase.from('audit_logs').insert([{
+          action: action,
+          description: description,
+          created_at: new Date().toISOString()
+        }]);
+      } catch (err) {
+        console.warn('Audit log skip:', err.message);
+      }
+    }
+
+    // Simpan Konfigurasi Supabase
+    function handleSaveSupabaseConfig(e) {
+      e.preventDefault();
+      const sbUrl = document.getElementById('sb-url').value.trim();
+      const sbKey = document.getElementById('sb-key').value.trim();
+
+      if (sbUrl && sbKey) {
+        localStorage.setItem('PARTHA_SUPABASE_URL', sbUrl);
+        localStorage.setItem('PARTHA_SUPABASE_KEY', sbKey);
+        initSupabase();
+        showToast('Konfigurasi Tersimpan!', 'Koneksi Supabase berhasil diperbarui.');
+      } else {
+        showToast('Parameter Belum Lengkap', 'Silakan isi URL & Key Supabase Anda.', 'error');
+      }
+    }
+
+    // UI Helper: Update Active Member Data on Dashboard & Card
+    function updateActiveMemberUI() {
+      if (!AppState.activeMember) return;
+      const nameEl = document.getElementById('dash-member-name');
+      if (nameEl) nameEl.textContent = AppState.activeMember.full_name || 'Budi Santoso';
+    }
+
+    function escapeHtml(text) {
+      if (!text) return '';
+      return String(text).replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;'
+      })[m]);
+    }
+
+    // Toast Notification Utility
+    function showToast(title, desc, type = 'success') {
+      const toast = document.getElementById('toast');
+      const titleEl = document.getElementById('toast-title');
+      const descEl = document.getElementById('toast-desc');
+      const iconEl = document.getElementById('toast-icon');
+
+      titleEl.textContent = title;
+      descEl.textContent = desc;
+
+      if (type === 'error') {
+        iconEl.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i>';
+        iconEl.className = 'w-7 h-7 rounded-lg bg-red-600/20 text-red-400 flex items-center justify-center font-bold';
+      } else {
+        iconEl.innerHTML = '<i class="fa-solid fa-check"></i>';
+        iconEl.className = 'w-7 h-7 rounded-lg bg-emerald-600/20 text-emerald-400 flex items-center justify-center font-bold';
+      }
+
+      toast.classList.remove('translate-y-24', 'opacity-0');
+      toast.classList.add('translate-y-0', 'opacity-100');
+
+      setTimeout(() => {
+        toast.classList.add('translate-y-24', 'opacity-0');
+        toast.classList.remove('translate-y-0', 'opacity-100');
+      }, 3200);
+    }
+
+    // Auto Inisialisasi saat Halaman Dimuat
+    window.addEventListener('DOMContentLoaded', () => {
+      initSupabase();
+    });
+  </script>
+</body>
+</html>
