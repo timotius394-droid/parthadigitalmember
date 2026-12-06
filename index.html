@@ -562,10 +562,10 @@
           </div>
           <div>
             <div class="flex items-center gap-2">
-              <h2 id="dash-member-name" class="text-xl font-bold font-display text-white">Budi Santoso</h2>
-              <span class="px-2.5 py-0.5 rounded-full text-[10px] bg-partha-red/20 text-partha-red font-extrabold uppercase border border-partha-red/40">VIP Platinum</span>
+              <h2 id="dash-member-name" class="text-xl font-bold font-display text-white">Memuat profil...</h2>
+              <span id="dash-member-badge" class="px-2.5 py-0.5 rounded-full text-[10px] bg-partha-red/20 text-partha-red font-extrabold uppercase border border-partha-red/40">VIP Member</span>
             </div>
-            <p class="text-xs text-gray-400 mt-0.5">ID: <span class="font-mono text-gray-300">PRT-2024-0891</span> • No. Plat: <span class="font-mono text-amber-400 font-semibold">AB 1455 ZX</span></p>
+            <p class="text-xs text-gray-400 mt-0.5">ID: <span id="dash-member-code" class="font-mono text-gray-300">-</span> • No. Plat: <span id="dash-member-plate" class="font-mono text-amber-400 font-semibold">-</span></p>
           </div>
         </div>
 
@@ -588,13 +588,13 @@
             <i class="fa-solid fa-stamp text-partha-red"></i>
           </div>
           <div class="flex items-baseline gap-2">
-            <span class="text-3xl font-display font-bold text-white">4</span>
+            <span id="dash-stamp-count" class="text-3xl font-display font-bold text-white">0</span>
             <span class="text-xs text-gray-400 font-medium">/ 7 Cuci</span>
           </div>
           <div class="w-full bg-partha-slate rounded-full h-2 mt-3 overflow-hidden">
-            <div class="bg-partha-red h-full rounded-full" style="width: 57.1%"></div>
+            <div id="dash-stamp-bar" class="bg-partha-red h-full rounded-full transition-all duration-500" style="width: 0%"></div>
           </div>
-          <p class="text-[11px] text-gray-400 mt-2">Kurang 3x cuci lagi untuk 1 voucher gratis!</p>
+          <p id="dash-stamp-desc" class="text-[11px] text-gray-400 mt-2">Kumpulkan 7 stempel untuk 1x cuci gratis!</p>
         </div>
 
         <!-- Total Poin -->
@@ -604,13 +604,13 @@
             <i class="fa-solid fa-coins text-amber-400"></i>
           </div>
           <div class="flex items-baseline gap-2">
-            <span class="text-3xl font-display font-bold text-amber-400">140</span>
+            <span id="dash-points-count" class="text-3xl font-display font-bold text-amber-400">0</span>
             <span class="text-xs text-gray-400 font-medium">Poin</span>
           </div>
           <div class="w-full bg-partha-slate rounded-full h-2 mt-3 overflow-hidden">
-            <div class="bg-amber-400 h-full rounded-full" style="width: 100%"></div>
+            <div id="dash-points-bar" class="bg-amber-400 h-full rounded-full transition-all duration-500" style="width: 0%"></div>
           </div>
-          <p class="text-[11px] text-emerald-400 font-medium mt-2"><i class="fa-solid fa-circle-check"></i> Siap tukar kupon Diskon 50%!</p>
+          <p id="dash-points-desc" class="text-[11px] text-gray-400 mt-2">+10 poin setiap cuci mobil</p>
         </div>
 
         <!-- Voucher Gratis Cuci -->
@@ -620,10 +620,10 @@
             <i class="fa-solid fa-ticket text-emerald-400"></i>
           </div>
           <div class="flex items-baseline gap-2">
-            <span class="text-3xl font-display font-bold text-white">1</span>
+            <span id="dash-voucher-count" class="text-3xl font-display font-bold text-white">0</span>
             <span class="text-xs text-gray-400 font-medium">Kupon Cuci</span>
           </div>
-          <p class="text-[11px] text-gray-400 mt-5">Berlaku s/d 31 Des 2025 di Partha Oto Line</p>
+          <p class="text-[11px] text-gray-400 mt-5">Berlaku di Partha Oto Line</p>
         </div>
 
         <!-- Total Kunjungan Cuci -->
@@ -633,10 +633,10 @@
             <i class="fa-solid fa-clock-rotate-left text-blue-400"></i>
           </div>
           <div class="flex items-baseline gap-2">
-            <span class="text-3xl font-display font-bold text-white">14</span>
+            <span id="dash-washes-count" class="text-3xl font-display font-bold text-white">0</span>
             <span class="text-xs text-gray-400 font-medium">Kali Cuci</span>
           </div>
-          <p class="text-[11px] text-gray-400 mt-5">Terakhir: 24 Okt 2024 • Cuci Snow Carwash</p>
+          <p class="text-[11px] text-gray-400 mt-5">Tercatat di sistem digital</p>
         </div>
       </div>
 
@@ -653,42 +653,8 @@
         </div>
 
         <!-- 7 Stamp Visual Indicators -->
-        <div class="grid grid-cols-4 sm:grid-cols-7 gap-3 sm:gap-4">
-          <!-- Slot 1 -->
-          <div class="stamp-slot active aspect-square rounded-2xl border border-partha-red flex flex-col items-center justify-center p-2 text-center text-white">
-            <i class="fa-solid fa-car-wash text-xl sm:text-2xl"></i>
-            <span class="text-[10px] font-bold mt-1">Cuci #1</span>
-          </div>
-          <!-- Slot 2 -->
-          <div class="stamp-slot active aspect-square rounded-2xl border border-partha-red flex flex-col items-center justify-center p-2 text-center text-white">
-            <i class="fa-solid fa-car-wash text-xl sm:text-2xl"></i>
-            <span class="text-[10px] font-bold mt-1">Cuci #2</span>
-          </div>
-          <!-- Slot 3 -->
-          <div class="stamp-slot active aspect-square rounded-2xl border border-partha-red flex flex-col items-center justify-center p-2 text-center text-white">
-            <i class="fa-solid fa-car-wash text-xl sm:text-2xl"></i>
-            <span class="text-[10px] font-bold mt-1">Cuci #3</span>
-          </div>
-          <!-- Slot 4 -->
-          <div class="stamp-slot active aspect-square rounded-2xl border border-partha-red flex flex-col items-center justify-center p-2 text-center text-white">
-            <i class="fa-solid fa-car-wash text-xl sm:text-2xl"></i>
-            <span class="text-[10px] font-bold mt-1">Cuci #4</span>
-          </div>
-          <!-- Slot 5 -->
-          <div class="stamp-slot aspect-square rounded-2xl bg-partha-slate border border-partha-border flex flex-col items-center justify-center p-2 text-center text-gray-500">
-            <i class="fa-solid fa-circle-dot text-lg"></i>
-            <span class="text-[10px] font-medium mt-1">Cuci #5</span>
-          </div>
-          <!-- Slot 6 -->
-          <div class="stamp-slot aspect-square rounded-2xl bg-partha-slate border border-partha-border flex flex-col items-center justify-center p-2 text-center text-gray-500">
-            <i class="fa-solid fa-circle-dot text-lg"></i>
-            <span class="text-[10px] font-medium mt-1">Cuci #6</span>
-          </div>
-          <!-- Slot 7 (FREE REWARD SLOT) -->
-          <div class="stamp-slot aspect-square rounded-2xl bg-gradient-to-br from-amber-600/30 to-amber-900/30 border border-amber-500/50 flex flex-col items-center justify-center p-2 text-center text-amber-400">
-            <i class="fa-solid fa-gift text-xl animate-bounce"></i>
-            <span class="text-[10px] font-extrabold mt-1">GRATIS!</span>
-          </div>
+        <div id="dash-stamp-slots" class="grid grid-cols-4 sm:grid-cols-7 gap-3 sm:gap-4">
+          <!-- Rendered dynamically via JavaScript -->
         </div>
       </div>
     </section>
