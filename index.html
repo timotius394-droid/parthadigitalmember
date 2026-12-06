@@ -150,11 +150,24 @@
             <i class="fa-solid fa-bars text-base"></i>
           </button>
 
-          <!-- User Account Pill Button -->
-          <button onclick="switchView('login-member')" class="hidden sm:inline-flex items-center gap-2 px-4 py-2 bg-partha-red hover:bg-partha-darkred text-white text-xs font-bold rounded-xl transition shadow-md shadow-partha-red/20">
-            <i class="fa-solid fa-user"></i>
-            <span>Masuk / Daftar</span>
-          </button>
+          <!-- User Account Pill Button / Auth State Display -->
+          <div id="auth-header-container" class="hidden sm:flex items-center gap-2">
+            <button id="btn-header-login" onclick="switchView('login-member')" class="inline-flex items-center gap-2 px-4 py-2 bg-partha-red hover:bg-partha-darkred text-white text-xs font-bold rounded-xl transition shadow-md shadow-partha-red/20">
+              <i class="fa-solid fa-user"></i>
+              <span>Masuk / Daftar</span>
+            </button>
+            <div id="user-header-menu" class="hidden items-center gap-2">
+              <button onclick="switchView('dashboard-member')" class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-partha-card border border-partha-border hover:border-partha-red/50 text-white text-xs font-semibold transition">
+                <span class="w-6 h-6 rounded-full bg-partha-red/20 text-partha-red flex items-center justify-center text-[10px] font-bold">
+                  <i class="fa-solid fa-user"></i>
+                </span>
+                <span id="header-user-name" class="max-w-[120px] truncate text-xs">Member</span>
+              </button>
+              <button onclick="handleLogout()" title="Keluar dari Akun" class="p-2 rounded-xl bg-partha-card border border-partha-border hover:bg-red-500/20 hover:border-red-500/40 text-gray-400 hover:text-red-400 text-xs transition">
+                <i class="fa-solid fa-arrow-right-from-bracket"></i>
+              </button>
+            </div>
+          </div>
         </div>
 
       </div>
