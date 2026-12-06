@@ -1457,11 +1457,17 @@
     // Navigation Switcher (SPA View Router)
     function switchView(viewId) {
       const views = [
-        'beranda', 'registrasi-member', 'login-member', 'dashboard-member',
-        'card-member', 'dashboard-admin', 'dashboard-kasir', 'input-transaksi',
-        'database-pelanggan', 'riwayat-transaksi', 'program-reward',
+        'beranda', 'registrasi-member', 'login-member', 'lupa-password', 'update-password',
+        'dashboard-member', 'card-member', 'dashboard-admin', 'dashboard-kasir',
+        'input-transaksi', 'database-pelanggan', 'riwayat-transaksi', 'program-reward',
         'penukaran-reward', 'laporan', 'pengaturan'
       ];
+
+      // Proteksi Akses Halaman Member jika belum login
+      if ((viewId === 'dashboard-member' || viewId === 'card-member') && !AppState.activeMember) {
+        showToast('Login Diperlukan', 'Silakan masuk ke akun member Anda terlebih dahulu.', 'error');
+        viewId = 'login-member';
+      }
 
       views.forEach(v => {
         const el = document.getElementById(`view-${v}`);
