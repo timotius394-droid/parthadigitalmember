@@ -1758,74 +1758,209 @@
       }).join('');
     }
 
-    // Handle Form Registrasi Member ke Supabase
-    async function handleRegistration(e) {
-      e.preventDefault();
-      const fullName = document.getElementById('reg-name').value.trim();
-      const phone = document.getElementById('reg-phone').value.trim();
-      const email = document.getElementById('reg-email').value.trim() || null;
-      const plate = document.getElementById('reg-plate').value.trim().toUpperCase();
-      const carBrand = document.getElementById('reg-car-brand').value.trim();
-      const carType = document.getElementById('reg-car-type').value.trim();
-
-      const memberCode = 'PRT-' + Math.floor(1000 + Math.random() * 9000) + '-' + new Date().getFullYear().toString().slice(-2);
-
-      const newMember = {
-        member_code: memberCode,
-        full_name: fullName,
-        phone: phone,
-        email: email,
-        status: 'ACTIVE',
-        total_washes: 0,
-        stamp_progress: 0,
-        total_points: 0,
-        created_at: new Date().toISOString()
-      };
-
-      if (AppState.supabase) {
-        try {
-          const { data: memberData, error: memberErr } = await AppState.supabase
-            .from('members')
-            .insert([newMember])
-            .select()
-            .single();
-
-          if (memberErr) throw memberErr;
-
-          if (memberData && plate) {
-            await AppState.supabase.from('vehicles').insert([{
-              member_id: memberData.id,
-              plate_number: plate,
-              vehicle_type: carType,
-              vehicle_brand: carBrand
-            }]);
-          }
-
-          // Catat audit log
-          await logAudit('MEMBER_REGISTER', `Registrasi member baru: ${fullName} (${plate}) - Kode: ${memberCode}`);
-        } catch (err) {
-          console.error('Error insert member ke Supabase:', err);
-          showToast('Catatan Koneksi', 'Silakan periksa konfigurasi Supabase Anda.', 'error');
+    // Helper: Tampilkan Pesan Error pada Form Registrasi
+    function setRegError(message) {
+      const errorBox = document.getElementById('reg-error-box');
+      const errorMsg = document.getElementById('reg-error-msg');
+      if (errorBox && errorMsg) {
+        if (message) {
+          errorMsg.textContent = message;
+          errorBox.classList.remove('hidden');
+        } else {
+          errorBox.classList.add('hidden');
+          errorMsg.textContent = '';
         }
       }
+    }
 
-      AppState.activeMember = {
-        member_code: memberCode,
-        full_name: fullName,
-        phone: phone,
-        email: email,
-        plate_number: plate,
-        vehicle_brand: carBrand,
-        vehicle_type: carType,
-        stamp_progress: 0,
-        total_points: 0,
-        total_washes: 0
-      };
+    // Helper: Muat Profil Member Berdasarkan Akun Supabase Auth (auth_user_id)
+    async function loadMemberProfileByAuthUser(authUser) {
+      if (!AppState.supabase || !authUser) return;
 
-      showToast('Registrasi Berhasil!', 'Kartu Member Digital Anda siap digunakan.');
-      setTimeout(() => {
-        switchView('card-member');
-      }, 700);
+      try {
+        const { data, error } = await AppState.supabase
+          .from('members')
+          .select('id, auth_user_id, member_code, full_name, phone, email, status, total_washes, stamp_progress, total_points, vehicles(id, plate_number, vehicle_type, vehicle_brand)')
+          .eq('auth_user_id', authUser.id)
+          .maybeSingle();
+
+        if (error) {
+          console.warn('Gagal memuat profil member:', error.message);
+          return;
+        }
+
+        if (data) {
+          const v = data.vehicles && data.vehicles.length > 0 ? data.vehicles[0] : null;
+          AppState.activeMember = {
+            id: data.id,
+            auth_user_id: data.auth_user_id,
+            member_code: data.member_code,
+            full_name: data.full_name,
+            phone: data.phone,
+            email: data.email || authUser.email,
+            plate_number: v ? v.plate_number : (authUser.user_metadata?.plate_number || '-'),
+            vehicle_brand: v ? v.vehicle_brand : (authUser.user_metadata?.vehicle_brand || '-'),
+            vehicle_type: v ? v.vehicle_type : (authUser.user_metadata?.vehicle_type || '-'),
+            stamp_progress: data.stamp_progress || 0,
+            total_points: data.total_points || 0,
+            total_washes: data.total_washes || 0
+          };
+          updateAuthUI();
+          updateActiveMemberUI();
+        }
+      } catch (err) {
+        console.error('Error loadMemberProfileByAuthUser:', err);
+      }
+    }
+
+    // Helper: Sinkronisasi Status Tampilan Navigasi Header Auth
+    function updateAuthUI() {
+      const loginBtn = document.getElementById('btn-header-login');
+      const userMenu = document.getElementById('user-header-menu');
+      const userName = document.getElementById('header-user-name');
+
+      if (AppState.activeMember) {
+        if (loginBtn) loginBtn.classList.add('hidden');
+        if (userMenu) {
+          userMenu.classList.remove('hidden');
+          userMenu.classList.add('flex');
+        }
+        if (userName) userName.textContent = AppState.activeMember.full_name || 'Member';
+      } else {
+        if (loginBtn) loginBtn.classList.remove('hidden');
+        if (userMenu) {
+          userMenu.classList.add('hidden');
+          userMenu.classList.remove('flex');
+        }
+      }
+    }
+
+    // Handle Logout Supabase Auth
+    async function handleLogout() {
+      if (AppState.supabase) {
+        try {
+          await AppState.supabase.auth.signOut();
+        } catch (err) {
+          console.warn('SignOut error:', err);
+        }
+      }
+      AppState.activeMember = null;
+      updateAuthUI();
+      showToast('Berhasil Keluar', 'Anda telah keluar dari akun member.');
+      switchView('beranda');
+    }
+
+    // 1. Handle Form Registrasi Member via Supabase Authentication SDK v2
+    async function handleRegistration(e) {
+      e.preventDefault();
+      setRegError(null);
+
+      // Ambil seluruh data formulir
+      const fullName = (document.getElementById('reg-name')?.value || '').trim();
+      const phone = (document.getElementById('reg-phone')?.value || '').trim();
+      const email = (document.getElementById('reg-email')?.value || '').trim();
+      const password = document.getElementById('reg-password')?.value || '';
+      const confirmPassword = document.getElementById('reg-confirm-password')?.value || '';
+      const plate = (document.getElementById('reg-plate')?.value || '').trim().toUpperCase();
+      const carBrand = (document.getElementById('reg-car-brand')?.value || '').trim();
+      const carType = (document.getElementById('reg-car-type')?.value || '').trim();
+
+      // Validasi: Periksa ketersediaan koneksi Supabase
+      if (!AppState.supabase) {
+        setRegError('Koneksi Supabase belum dikonfigurasi. Silakan hubungkan Project URL & Publishable Key di menu Pengaturan.');
+        showToast('Koneksi Diperlukan', 'Supabase belum terkonfigurasi.', 'error');
+        return;
+      }
+
+      // Validasi: Semua kolom wajib diisi
+      if (!fullName || !phone || !email || !password || !confirmPassword || !plate || !carBrand || !carType) {
+        setRegError('Semua kolom formulir wajib diisi dengan lengkap.');
+        showToast('Form Belum Lengkap', 'Mohon lengkapi semua data pendaftaran.', 'error');
+        return;
+      }
+
+      // Validasi: Format email valid
+      const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!emailPattern.test(email)) {
+        setRegError('Format email tidak valid. Masukkan alamat email yang benar.');
+        showToast('Email Tidak Valid', 'Periksa kembali alamat email Anda.', 'error');
+        return;
+      }
+
+      // Validasi: Password minimal 8 karakter
+      if (password.length < 8) {
+        setRegError('Password minimal harus 8 karakter.');
+        showToast('Password Terlalu Pendek', 'Password minimal 8 karakter.', 'error');
+        return;
+      }
+
+      // Validasi: Password dan konfirmasi password harus sama
+      if (password !== confirmPassword) {
+        setRegError('Konfirmasi password tidak cocok dengan password yang dimasukkan.');
+        showToast('Password Tidak Cocok', 'Ulangi konfirmasi password Anda.', 'error');
+        return;
+      }
+
+      const submitBtn = e.target.querySelector('button[type="submit"]');
+      const originalBtnHtml = submitBtn ? submitBtn.innerHTML : '';
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Memproses Pendaftaran...';
+      }
+
+      try {
+        // Eksekusi Supabase Auth signUp dengan user_metadata kendaraan
+        const { data, error } = await AppState.supabase.auth.signUp({
+          email: email,
+          password: password,
+          options: {
+            data: {
+              full_name: fullName,
+              phone: phone,
+              plate_number: plate,
+              vehicle_brand: carBrand,
+              vehicle_type: carType
+            }
+          }
+        });
+
+        if (error) {
+          setRegError(error.message || 'Terjadi kesalahan saat pendaftaran akun.');
+          showToast('Registrasi Gagal', error.message, 'error');
+          return;
+        }
+
+        // Penanganan verifikasi email: jika session null, wajib verifikasi email terlebih dahulu
+        if (!data.session) {
+          document.getElementById('form-registrasi')?.reset();
+          showToast('Pendaftaran Berhasil', 'Pendaftaran berhasil. Silakan periksa email Anda untuk melakukan verifikasi.', 'success');
+          setTimeout(() => {
+            switchView('login-member');
+          }, 2000);
+          return;
+        }
+
+        // Jika session langsung tersedia (Email Confirmation dimatikan di Supabase)
+        if (data.session && data.user) {
+          showToast('Pendaftaran Berhasil!', 'Akun Anda aktif. Memuat kartu member...');
+          document.getElementById('form-registrasi')?.reset();
+
+          // Beri waktu singkat agar trigger Supabase menyelesaikan pembuatan profil
+          setTimeout(async () => {
+            await loadMemberProfileByAuthUser(data.user);
+            switchView('card-member');
+          }, 600);
+        }
+      } catch (err) {
+        console.error('Error pada proses registrasi:', err);
+        setRegError(err.message || 'Gagal menghubungi server Supabase.');
+        showToast('Error Server', err.message || 'Gagal memproses pendaftaran.', 'error');
+      } finally {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.innerHTML = originalBtnHtml;
+        }
+      }
     }
 
     // Handle Form Login Member
