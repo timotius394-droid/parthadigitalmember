@@ -455,6 +455,13 @@
         </div>
 
         <form id="form-login" onsubmit="handleLogin(event)" class="space-y-4">
+          <div id="login-error-box" class="hidden p-3 rounded-xl bg-red-950/60 border border-red-800/80 text-xs text-red-300">
+            <div class="font-bold flex items-center gap-1.5 mb-0.5">
+              <i class="fa-solid fa-triangle-exclamation text-red-400"></i> Login Gagal
+            </div>
+            <p id="login-error-msg" class="text-[11px] leading-relaxed text-red-200"></p>
+          </div>
+
           <div>
             <label class="block text-xs font-semibold text-gray-300 mb-1.5">Email Member *</label>
             <div class="relative">
