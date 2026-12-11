@@ -1973,58 +1973,182 @@
       }
     }
 
+    // Helper: Tampilkan Pesan Error pada Form Login
+    function setLoginError(message) {
+      const errorBox = document.getElementById('login-error-box');
+      const errorMsg = document.getElementById('login-error-msg');
+      if (errorBox && errorMsg) {
+        if (message) {
+          errorMsg.textContent = message;
+          errorBox.classList.remove('hidden');
+        } else {
+          errorBox.classList.add('hidden');
+          errorMsg.textContent = '';
+        }
+      }
+    }
+
     // Handle Form Login Member
     async function handleLogin(e) {
       e.preventDefault();
-      const phone = document.getElementById('login-phone').value.trim();
+      setLoginError(null);
 
-      if (AppState.supabase) {
-        try {
-          const { data, error } = await AppState.supabase
-            .from('members')
-            .select('id, member_code, full_name, phone, email, status, total_washes, stamp_progress, total_points, vehicles(id, plate_number, vehicle_type, vehicle_brand)')
-            .eq('phone', phone)
-            .single();
+      const emailEl = document.getElementById('login-email');
+      const passwordEl = document.getElementById('login-password');
+      const submitBtn = document.getElementById('btn-submit-login');
 
-          if (!error && data) {
-            const v = data.vehicles && data.vehicles[0];
-            AppState.activeMember = {
-              id: data.id,
-              member_code: data.member_code,
-              full_name: data.full_name,
-              phone: data.phone,
-              email: data.email,
-              plate_number: v ? v.plate_number : 'AB 1455 ZX',
-              vehicle_brand: v ? v.vehicle_brand : 'Toyota',
-              vehicle_type: v ? v.vehicle_type : 'Innova Zenix',
-              stamp_progress: data.stamp_progress || 0,
-              total_points: data.total_points || 0,
-              total_washes: data.total_washes || 0
-            };
-          }
-        } catch (err) {
-          console.warn('Login lookup fallback:', err);
+      // Validasi ketersediaan elemen input pada DOM
+      if (!emailEl) {
+        console.error('Elemen input #login-email tidak ditemukan di DOM.');
+        setLoginError('Terjadi kesalahan pada antarmuka: input email tidak ditemukan.');
+        return;
+      }
+      if (!passwordEl) {
+        console.error('Elemen input #login-password tidak ditemukan di DOM.');
+        setLoginError('Terjadi kesalahan pada antarmuka: input password tidak ditemukan.');
+        return;
+      }
+
+      const email = emailEl.value.trim();
+      const password = passwordEl.value;
+
+      if (!email || !password) {
+        setLoginError('Email dan password wajib diisi.');
+        showToast('Form Belum Lengkap', 'Masukkan email dan password Anda.', 'error');
+        return;
+      }
+
+      if (!AppState.supabase) {
+        setLoginError('Koneksi Supabase belum dikonfigurasi. Silakan atur Project URL & Key di menu Pengaturan.');
+        showToast('Koneksi Diperlukan', 'Supabase belum terkonfigurasi.', 'error');
+        return;
+      }
+
+      const originalBtnHtml = submitBtn ? submitBtn.innerHTML : '';
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Memverifikasi Akun...';
+      }
+
+      try {
+        const { data, error } = await AppState.supabase.auth.signInWithPassword({
+          email: email,
+          password: password
+        });
+
+        if (error) {
+          console.error('Supabase signInWithPassword error:', error.message);
+          setLoginError(error.message || 'Email atau password salah.');
+          showToast('Login Gagal', error.message || 'Email atau password salah.', 'error');
+          return;
+        }
+
+        if (data && data.user) {
+          await loadMemberProfileByAuthUser(data.user);
+          showToast('Login Berhasil!', `Selamat datang kembali, ${AppState.activeMember?.full_name || 'Member'}!`);
+          document.getElementById('form-login')?.reset();
+          setTimeout(() => {
+            switchView('dashboard-member');
+          }, 600);
+        }
+      } catch (err) {
+        console.error('Error saat proses login:', err);
+        setLoginError(err.message || 'Gagal menghubungi server Supabase.');
+        showToast('Error Server', err.message || 'Gagal melakukan login.', 'error');
+      } finally {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.innerHTML = originalBtnHtml;
         }
       }
+    }
 
-      if (!AppState.activeMember) {
-        AppState.activeMember = {
-          member_code: 'PRT-2024-0891',
-          full_name: 'Budi Santoso',
-          phone: phone || '081234567890',
-          plate_number: 'AB 1455 ZX',
-          vehicle_brand: 'Toyota',
-          vehicle_type: 'Innova Zenix',
-          stamp_progress: 4,
-          total_points: 140,
-          total_washes: 14
-        };
+    // Handle Form Lupa Password
+    async function handleForgotPassword(e) {
+      e.preventDefault();
+      const emailEl = document.getElementById('forgot-email');
+      const submitBtn = document.getElementById('btn-submit-forgot');
+
+      if (!emailEl) return;
+      const email = emailEl.value.trim();
+
+      if (!AppState.supabase) {
+        showToast('Koneksi Diperlukan', 'Supabase belum terkonfigurasi.', 'error');
+        return;
       }
 
-      showToast('Login Berhasil!', `Selamat datang kembali, ${AppState.activeMember.full_name}`);
-      setTimeout(() => {
-        switchView('dashboard-member');
-      }, 600);
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Mengirim Tautan...';
+      }
+
+      try {
+        const { error } = await AppState.supabase.auth.resetPasswordForEmail(email, {
+          redirectTo: window.location.origin + window.location.pathname
+        });
+
+        if (error) {
+          showToast('Gagal Mengirim', error.message, 'error');
+        } else {
+          showToast('Tautan Terkirim', 'Silakan periksa email Anda untuk mengatur ulang password.');
+          switchView('login-member');
+        }
+      } catch (err) {
+        console.error('Error reset password:', err);
+        showToast('Error Server', err.message, 'error');
+      } finally {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> Kirim Link Reset Password';
+        }
+      }
+    }
+
+    // Handle Form Update Password Baru
+    async function handleUpdatePassword(e) {
+      e.preventDefault();
+      const newPwdEl = document.getElementById('update-new-password');
+      const confirmPwdEl = document.getElementById('update-confirm-password');
+      const submitBtn = document.getElementById('btn-submit-update-pwd');
+
+      if (!newPwdEl || !confirmPwdEl) return;
+      const newPassword = newPwdEl.value;
+      const confirmPassword = confirmPwdEl.value;
+
+      if (newPassword.length < 8) {
+        showToast('Password Pendek', 'Password minimal 8 karakter.', 'error');
+        return;
+      }
+
+      if (newPassword !== confirmPassword) {
+        showToast('Password Tidak Cocok', 'Ulangi konfirmasi password Anda.', 'error');
+        return;
+      }
+
+      if (!AppState.supabase) return;
+
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Menyimpan...';
+      }
+
+      try {
+        const { error } = await AppState.supabase.auth.updateUser({ password: newPassword });
+        if (error) {
+          showToast('Gagal Update', error.message, 'error');
+        } else {
+          showToast('Password Diperbarui', 'Password baru berhasil disimpan. Silakan login.');
+          switchView('login-member');
+        }
+      } catch (err) {
+        console.error('Error update password:', err);
+        showToast('Error Server', err.message, 'error');
+      } finally {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.innerHTML = '<i class="fa-solid fa-check"></i> Simpan Password Baru';
+        }
+      }
     }
 
     // Handle Input Transaksi Kasir
