@@ -157,7 +157,7 @@
               <span>Masuk / Daftar</span>
             </button>
             <div id="user-header-menu" class="hidden items-center gap-2">
-              <button onclick="switchView('dashboard-member')" class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-partha-card border border-partha-border hover:border-partha-red/50 text-white text-xs font-semibold transition">
+              <button onclick="openProfileModal()" title="Buka Profil Saya" class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-partha-card border border-partha-border hover:border-partha-red/50 text-white text-xs font-semibold transition">
                 <span class="w-6 h-6 rounded-full bg-partha-red/20 text-partha-red flex items-center justify-center text-[10px] font-bold">
                   <i class="fa-solid fa-user"></i>
                 </span>
@@ -579,17 +579,42 @@
               <h2 id="dash-member-name" class="text-xl font-bold font-display text-white">Memuat profil...</h2>
               <span id="dash-member-badge" class="px-2.5 py-0.5 rounded-full text-[10px] bg-partha-red/20 text-partha-red font-extrabold uppercase border border-partha-red/40">VIP Member</span>
             </div>
-            <p class="text-xs text-gray-400 mt-0.5">ID: <span id="dash-member-code" class="font-mono text-gray-300">-</span> • No. Plat: <span id="dash-member-plate" class="font-mono text-amber-400 font-semibold">-</span></p>
+            <p class="text-xs text-gray-400 mt-0.5">
+              Kode: <span id="dash-member-code" class="font-mono text-gray-300 font-semibold">-</span> • 
+              WhatsApp: <span id="dash-member-phone" class="font-mono text-emerald-400">-</span>
+            </p>
           </div>
         </div>
 
-        <div class="flex items-center gap-2 w-full sm:w-auto">
-          <button onclick="switchView('card-member')" class="flex-1 sm:flex-none px-4 py-2.5 bg-partha-red hover:bg-partha-darkred text-white text-xs font-bold rounded-xl transition flex items-center justify-center gap-2">
-            <i class="fa-solid fa-id-card"></i> Lihat Kartu Stempel
+        <div class="flex items-center gap-2 w-full sm:w-auto flex-wrap">
+          <button onclick="openProfileModal()" class="flex-1 sm:flex-none px-3.5 py-2.5 bg-partha-slate hover:bg-partha-border border border-partha-border text-white text-xs font-bold rounded-xl transition flex items-center justify-center gap-2">
+            <i class="fa-solid fa-user-gear text-cyan-400"></i> Profil Saya
           </button>
-          <button onclick="switchView('penukaran-reward')" class="flex-1 sm:flex-none px-4 py-2.5 bg-partha-slate hover:bg-partha-border border border-partha-border text-white text-xs font-bold rounded-xl transition flex items-center justify-center gap-2">
-            <i class="fa-solid fa-gift text-amber-400"></i> Redeem Poin
+          <button onclick="openAddVehicleModal()" class="flex-1 sm:flex-none px-3.5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl transition flex items-center justify-center gap-2">
+            <i class="fa-solid fa-car-plus"></i> + Kendaraan
           </button>
+          <button onclick="switchView('card-member')" class="flex-1 sm:flex-none px-4 py-2.5 bg-partha-red hover:bg-partha-darkred text-white text-xs font-bold rounded-xl transition flex items-center justify-center gap-2 shadow-md shadow-partha-red/20">
+            <i class="fa-solid fa-id-card"></i> Kartu Member
+          </button>
+        </div>
+      </div>
+
+      <!-- Member Vehicles List Section -->
+      <div class="bg-partha-card p-6 rounded-2xl border border-partha-border space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 class="font-display font-bold text-base text-white flex items-center gap-2">
+              <i class="fa-solid fa-car text-partha-red"></i> Kendaraan Terdaftar
+            </h3>
+            <p class="text-xs text-gray-400">Daftar mobil Anda yang terintegrasi dengan stempel & poin loyalty</p>
+          </div>
+          <button onclick="openAddVehicleModal()" class="px-3 py-1.5 rounded-xl bg-partha-slate hover:bg-partha-border border border-partha-border text-xs font-semibold text-emerald-400 hover:text-emerald-300 flex items-center gap-1.5 transition">
+            <i class="fa-solid fa-plus"></i> Tambah Mobil
+          </button>
+        </div>
+
+        <div id="dash-vehicles-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          <!-- Rendered dynamically via JavaScript -->
         </div>
       </div>
 
