@@ -752,7 +752,7 @@
           </div>
           <div class="text-center sm:text-right">
             <span id="card-points-total" class="text-amber-400 font-display font-bold text-lg tracking-wider">0 POIN</span>
-            <p class="text-[10px] text-gray-300">Scan QR di Kasir untuk auto-stempel</p>
+            <p class="text-[10px] text-gray-300">Tunjukkan QR Code kepada kasir untuk identifikasi member.</p>
           </div>
         </div>
       </div>
@@ -795,8 +795,10 @@
             <span>Total Member Aktif</span>
             <i class="fa-solid fa-users text-blue-400"></i>
           </div>
-          <div class="text-3xl font-display font-bold text-white">482</div>
-          <p class="text-[11px] text-emerald-400 mt-2"><i class="fa-solid fa-arrow-trend-up"></i> +18 member minggu ini</p>
+          <div id="admin-stat-active-members" class="text-3xl font-display font-bold text-white flex items-center min-h-[36px]">
+            <i class="fa-solid fa-circle-notch fa-spin text-xl text-gray-500"></i>
+          </div>
+          <p id="admin-stat-active-members-sub" class="text-[11px] text-gray-400 mt-2">Member terdaftar status aktif</p>
         </div>
 
         <div class="bg-partha-card p-5 rounded-2xl border border-partha-border">
@@ -804,8 +806,10 @@
             <span>Transaksi Cuci Hari Ini</span>
             <i class="fa-solid fa-car-tunnel text-partha-red"></i>
           </div>
-          <div class="text-3xl font-display font-bold text-white">34</div>
-          <p class="text-[11px] text-gray-400 mt-2">Target Harian: 40 Unit Mobil</p>
+          <div id="admin-stat-today-washes" class="text-3xl font-display font-bold text-white flex items-center min-h-[36px]">
+            <i class="fa-solid fa-circle-notch fa-spin text-xl text-gray-500"></i>
+          </div>
+          <p id="admin-stat-today-washes-sub" class="text-[11px] text-gray-400 mt-2">Total cuci tercatat hari ini</p>
         </div>
 
         <div class="bg-partha-card p-5 rounded-2xl border border-partha-border">
@@ -813,8 +817,10 @@
             <span>Voucher Gratis Diklaim</span>
             <i class="fa-solid fa-ticket text-amber-400"></i>
           </div>
-          <div class="text-3xl font-display font-bold text-white">52</div>
-          <p class="text-[11px] text-gray-400 mt-2">Dari reward 7 stempel cuci</p>
+          <div id="admin-stat-claimed-vouchers" class="text-3xl font-display font-bold text-white flex items-center min-h-[36px]">
+            <i class="fa-solid fa-circle-notch fa-spin text-xl text-gray-500"></i>
+          </div>
+          <p id="admin-stat-claimed-vouchers-sub" class="text-[11px] text-gray-400 mt-2">Klaim voucher & reward</p>
         </div>
 
         <div class="bg-partha-card p-5 rounded-2xl border border-partha-border">
@@ -822,8 +828,10 @@
             <span>Total Poin Beredar</span>
             <i class="fa-solid fa-coins text-yellow-400"></i>
           </div>
-          <div class="text-3xl font-display font-bold text-amber-400">8,420</div>
-          <p class="text-[11px] text-gray-400 mt-2">Potensi diskon 50% terakumulasi</p>
+          <div id="admin-stat-total-points" class="text-3xl font-display font-bold text-amber-400 flex items-center min-h-[36px]">
+            <i class="fa-solid fa-circle-notch fa-spin text-xl text-gray-500"></i>
+          </div>
+          <p id="admin-stat-total-points-sub" class="text-[11px] text-gray-400 mt-2">Akumulasi saldo poin member</p>
         </div>
       </div>
 
@@ -878,32 +886,61 @@
 
       <!-- Kasir Quick Search Member Bar -->
       <div class="bg-partha-card p-6 rounded-2xl border border-partha-border">
-        <h3 class="text-sm font-bold text-white mb-2">Cari Member Cepat (Plat Nomor / No. WhatsApp)</h3>
+        <h3 class="text-sm font-bold text-white mb-2">Cari Member Cepat (Plat Nomor / No. WhatsApp / Kode Member)</h3>
         <div class="flex flex-col sm:flex-row gap-3">
           <div class="relative flex-1">
             <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-gray-500"><i class="fa-solid fa-magnifying-glass"></i></span>
-            <input type="text" id="kasir-quick-search" placeholder="Ketik Plat Mobil (AB 1234 XY) atau No. WA..." class="w-full pl-10 pr-4 py-3 rounded-xl bg-partha-slate border border-partha-border text-sm text-white placeholder-gray-500 focus:outline-none focus:border-partha-red uppercase font-mono">
+            <input type="text" id="kasir-quick-search" onkeydown="if(event.key==='Enter') handleQuickSearchKasir()" placeholder="Ketik Plat Mobil, No. WA, atau Kode Member..." class="w-full pl-10 pr-4 py-3 rounded-xl bg-partha-slate border border-partha-border text-sm text-white placeholder-gray-500 focus:outline-none focus:border-partha-red uppercase font-mono">
           </div>
-          <button onclick="handleQuickSearchKasir()" class="px-6 py-3 bg-partha-slate hover:bg-partha-border border border-partha-border text-white text-sm font-bold rounded-xl transition flex items-center justify-center gap-2">
+          <button type="button" onclick="handleQuickSearchKasir()" class="px-5 py-3 bg-partha-slate hover:bg-partha-border border border-partha-border text-white text-sm font-bold rounded-xl transition flex items-center justify-center gap-2">
             <i class="fa-solid fa-bolt text-amber-400"></i> Temukan Member
+          </button>
+          <button type="button" onclick="openQRScanner()" class="px-5 py-3 bg-partha-red hover:bg-partha-darkred text-white text-sm font-bold rounded-xl transition flex items-center justify-center gap-2 shadow-lg shadow-partha-red/25">
+            <i class="fa-solid fa-qrcode text-base"></i> Scan QR Member
           </button>
         </div>
 
-        <div id="kasir-search-result" class="hidden mt-4 p-4 rounded-xl bg-partha-slate/60 border border-partha-border">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <div id="kasir-result-name" class="font-bold text-white text-base">-</div>
-              <p id="kasir-result-meta" class="text-xs text-gray-400">-</p>
+        <div id="kasir-search-result" class="hidden mt-4 p-5 rounded-2xl bg-partha-slate/80 border border-partha-border space-y-3">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-partha-border/70">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-xl bg-partha-red/20 text-partha-red flex items-center justify-center font-bold text-lg">
+                <i class="fa-solid fa-user-check"></i>
+              </div>
+              <div>
+                <div class="flex items-center gap-2">
+                  <span id="kasir-result-name" class="font-bold text-white text-base">-</span>
+                  <span id="kasir-result-status" class="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">ACTIVE</span>
+                </div>
+                <p id="kasir-result-meta" class="text-xs text-gray-400">-</p>
+              </div>
             </div>
-            <div class="flex gap-2">
-              <button onclick="switchView('input-transaksi')" class="px-3.5 py-1.5 bg-partha-red text-white text-xs font-bold rounded-lg hover:bg-partha-darkred">
-                + Tambah 1 Cuci (+10 Poin)
-              </button>
+            <button id="btn-select-member-tx" onclick="selectMemberForTransaction()" class="px-4 py-2.5 bg-partha-red text-white text-xs font-bold rounded-xl hover:bg-partha-darkred shadow-md shadow-partha-red/25 flex items-center justify-center gap-2 transition">
+              <i class="fa-solid fa-arrow-right"></i> Pilih Member untuk Transaksi
+            </button>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+            <div class="p-2.5 rounded-xl bg-partha-card border border-partha-border/60">
+              <span class="text-gray-400 text-[11px] block">Kode Member</span>
+              <span id="kasir-result-code" class="font-mono font-bold text-white text-sm">-</span>
+            </div>
+            <div class="p-2.5 rounded-xl bg-partha-card border border-partha-border/60">
+              <span class="text-gray-400 text-[11px] block">Status Stempel</span>
+              <span id="kasir-result-stamp" class="font-bold text-partha-red text-sm">0 / 7</span>
+            </div>
+            <div class="p-2.5 rounded-xl bg-partha-card border border-partha-border/60">
+              <span class="text-gray-400 text-[11px] block">Saldo Poin</span>
+              <span id="kasir-result-points" class="font-bold text-amber-400 text-sm">0 Poin</span>
+            </div>
+            <div class="p-2.5 rounded-xl bg-partha-card border border-partha-border/60">
+              <span class="text-gray-400 text-[11px] block">Total Kunjungan</span>
+              <span id="kasir-result-washes" class="font-bold text-cyan-400 text-sm">0x Cuci</span>
             </div>
           </div>
         </div>
-        <div id="kasir-search-empty" class="hidden mt-4 p-3 rounded-xl bg-red-950/40 border border-red-800/40 text-xs text-red-300">
-          <i class="fa-solid fa-triangle-exclamation mr-1.5"></i> Member tidak ditemukan di database.
+        <div id="kasir-search-empty" class="hidden mt-4 p-3.5 rounded-xl bg-red-950/40 border border-red-800/40 text-xs text-red-300 flex items-center gap-2">
+          <i class="fa-solid fa-triangle-exclamation text-red-400 text-sm"></i>
+          <span id="kasir-search-empty-text">Member tidak ditemukan di database.</span>
         </div>
       </div>
 
@@ -1113,6 +1150,51 @@
             </button>
           </div>
         </form>
+      </div>
+    </div>
+
+    <!-- Modal QR Code Scanner Kasir -->
+    <div id="modal-qr-scanner" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
+      <div class="glass-panel w-full max-w-md rounded-3xl border border-partha-border p-5 sm:p-6 shadow-2xl relative fade-in-view space-y-4">
+        <div class="flex items-center justify-between pb-3 border-b border-partha-border">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-partha-red/20 text-partha-red flex items-center justify-center text-lg">
+              <i class="fa-solid fa-qrcode"></i>
+            </div>
+            <div>
+              <h3 class="font-display font-bold text-base text-white">Scan QR Member</h3>
+              <p class="text-xs text-gray-400">Arahkan kamera ke QR Code di Kartu Member</p>
+            </div>
+          </div>
+          <button type="button" onclick="closeQRScanner()" class="w-8 h-8 rounded-lg bg-partha-slate hover:bg-partha-border text-gray-400 hover:text-white flex items-center justify-center transition">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+
+        <div id="qr-scanner-error" class="hidden p-3 rounded-xl bg-red-950/60 border border-red-800/80 text-xs text-red-300">
+          <div class="font-bold flex items-center gap-1.5 mb-0.5">
+            <i class="fa-solid fa-triangle-exclamation text-red-400"></i> Kamera Tidak Dapat Diakses
+          </div>
+          <p id="qr-scanner-error-msg" class="text-[11px] leading-relaxed text-red-200"></p>
+        </div>
+
+        <!-- Area Video Viewfinder Scanner -->
+        <div class="relative overflow-hidden rounded-2xl bg-black border border-partha-border min-h-[260px] flex items-center justify-center">
+          <div id="qr-reader" class="w-full"></div>
+          <div id="qr-reader-loading" class="absolute inset-0 flex flex-col items-center justify-center bg-partha-card/90 text-gray-400 text-xs gap-2">
+            <i class="fa-solid fa-circle-notch fa-spin text-2xl text-partha-red"></i>
+            <span>Menghubungkan ke kamera...</span>
+          </div>
+        </div>
+
+        <div class="p-3 rounded-xl bg-partha-slate/60 border border-partha-border/70 text-xs text-gray-400 flex items-center gap-2">
+          <i class="fa-solid fa-circle-info text-cyan-400 text-sm"></i>
+          <span>Posisikan QR Code di dalam kotak pemindaian hingga terdeteksi otomatis.</span>
+        </div>
+
+        <button type="button" onclick="closeQRScanner()" class="w-full py-2.5 bg-partha-slate hover:bg-partha-border text-white text-xs font-bold rounded-xl transition">
+          Tutup Scanner
+        </button>
       </div>
     </div>
 
@@ -1487,7 +1569,13 @@
       transactions: [],
       rewards: [],
       activeMember: null,
-      currentUserRole: 'member'
+      currentUserRole: 'member',
+      selectedMemberForTransaction: null,
+      html5QrCodeScanner: null,
+      isScannerRunning: false,
+      isQRProcessing: false,
+      isSubmittingTx: false,
+      isRedeemingReward: false
     };
 
     // Inisialisasi Supabase Client dari Environment / LocalStorage
@@ -1546,6 +1634,7 @@
           fetchMembersFromSupabase();
           fetchTransactionsFromSupabase();
           fetchRewardsFromSupabase();
+          fetchAdminDashboardStats();
         } else {
           console.warn('Supabase DB error / RLS check:', error.message);
           updateSupabaseStatus(false, error.message);
@@ -1615,6 +1704,7 @@
       if (viewId === 'database-pelanggan') fetchMembersFromSupabase();
       if (viewId === 'riwayat-transaksi') fetchTransactionsFromSupabase();
       if (viewId === 'penukaran-reward') fetchRewardsFromSupabase();
+      if (viewId === 'dashboard-admin') fetchAdminDashboardStats();
       if (viewId === 'dashboard-member' || viewId === 'card-member') updateActiveMemberUI();
     }
 
@@ -1645,6 +1735,130 @@
         stampEl.className = 'font-bold text-partha-red text-base';
         poinEl.textContent = '+10 Poin';
         poinEl.className = 'font-bold text-amber-400 text-base';
+      }
+    }
+
+    // Fetch 4 Statistik Dashboard Admin secara Real-Time dari Supabase
+    async function fetchAdminDashboardStats() {
+      const elActiveMembers = document.getElementById('admin-stat-active-members');
+      const elTodayWashes = document.getElementById('admin-stat-today-washes');
+      const elClaimedVouchers = document.getElementById('admin-stat-claimed-vouchers');
+      const elTotalPoints = document.getElementById('admin-stat-total-points');
+
+      if (!elActiveMembers || !elTodayWashes || !elClaimedVouchers || !elTotalPoints) return;
+
+      // Jika Supabase belum dikonfigurasi, tampilkan pesan error yang jelas
+      if (!AppState.supabase) {
+        const errorHtml = '<span class="text-xs text-amber-400 font-sans font-normal"><i class="fa-solid fa-triangle-exclamation mr-1"></i>Supabase Belum Terhubung</span>';
+        elActiveMembers.innerHTML = errorHtml;
+        elTodayWashes.innerHTML = errorHtml;
+        elClaimedVouchers.innerHTML = errorHtml;
+        elTotalPoints.innerHTML = errorHtml;
+        return;
+      }
+
+      // Tampilkan status loading spinner
+      const loadingSpinner = '<i class="fa-solid fa-circle-notch fa-spin text-xl text-gray-500"></i>';
+      elActiveMembers.innerHTML = loadingSpinner;
+      elTodayWashes.innerHTML = loadingSpinner;
+      elClaimedVouchers.innerHTML = loadingSpinner;
+      elTotalPoints.innerHTML = loadingSpinner;
+
+      // 1. Ambil data members: Menghitung Anggota Aktif & Total Poin dari tabel members
+      try {
+        const { data: membersData, error: membersErr } = await AppState.supabase
+          .from('members')
+          .select('id, status, total_points');
+
+        if (membersErr) {
+          console.error('[Admin Stats] Error fetch members:', membersErr.message);
+          const errorMsg = `<span class="text-xs text-red-400 font-sans font-normal" title="${escapeHtml(membersErr.message)}"><i class="fa-solid fa-triangle-exclamation mr-1"></i>Gagal Memuat: ${escapeHtml(membersErr.message)}</span>`;
+          elActiveMembers.innerHTML = errorMsg;
+          elTotalPoints.innerHTML = errorMsg;
+        } else {
+          const list = membersData || [];
+          // Hitung anggota aktif dengan status aktif (case-insensitive 'ACTIVE' atau tanpa status non-aktif)
+          const activeCount = list.filter(m => !m.status || String(m.status).trim().toUpperCase() === 'ACTIVE').length;
+          // Akumulasi penjumlahan total_points dari seluruh baris tabel members
+          const totalPointsSum = list.reduce((acc, m) => acc + (Number(m.total_points) || 0), 0);
+
+          elActiveMembers.textContent = activeCount.toLocaleString('id-ID');
+          elTotalPoints.textContent = totalPointsSum.toLocaleString('id-ID');
+        }
+      } catch (err) {
+        console.error('[Admin Stats] Exception fetch members:', err);
+        const exMsg = `<span class="text-xs text-red-400 font-sans font-normal"><i class="fa-solid fa-triangle-exclamation mr-1"></i>Error: ${escapeHtml(err.message || 'Gagal memuat')}</span>`;
+        elActiveMembers.innerHTML = exMsg;
+        elTotalPoints.innerHTML = exMsg;
+      }
+
+      // 2. Transaksi Hari Ini: Zona Waktu Asia/Jakarta (WIB) 00:00:00 s.d sebelum 00:00:00 hari berikutnya
+      try {
+        // Tentukan tanggal hari ini di zona waktu Asia/Jakarta (WIB)
+        const jktDateStr = new Intl.DateTimeFormat('en-CA', {
+          timeZone: 'Asia/Jakarta',
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit'
+        }).format(new Date()); // Format: "YYYY-MM-DD"
+
+        // Rentang waktu WIB: 00:00:00+07:00 hingga sebelum 00:00:00+07:00 hari berikutnya
+        const startWibIso = new Date(`${jktDateStr}T00:00:00+07:00`).toISOString();
+        const endWibIso = new Date(new Date(`${jktDateStr}T00:00:00+07:00`).getTime() + (24 * 60 * 60 * 1000)).toISOString();
+
+        const { count: todayWashesCount, error: txErr } = await AppState.supabase
+          .from('transactions')
+          .select('id', { count: 'exact', head: true })
+          .eq('transaction_status', 'COMPLETED')
+          .gte('created_at', startWibIso)
+          .lt('created_at', endWibIso);
+
+        if (txErr) {
+          console.error('[Admin Stats] Error fetch today washes:', txErr.message);
+          elTodayWashes.innerHTML = `<span class="text-xs text-red-400 font-sans font-normal" title="${escapeHtml(txErr.message)}"><i class="fa-solid fa-triangle-exclamation mr-1"></i>Gagal Memuat: ${escapeHtml(txErr.message)}</span>`;
+        } else {
+          elTodayWashes.textContent = (todayWashesCount || 0).toLocaleString('id-ID');
+        }
+      } catch (err) {
+        console.error('[Admin Stats] Exception fetch today washes:', err);
+        elTodayWashes.innerHTML = `<span class="text-xs text-red-400 font-sans font-normal"><i class="fa-solid fa-triangle-exclamation mr-1"></i>Error: ${escapeHtml(err.message || 'Gagal memuat')}</span>`;
+      }
+
+      // 3. Voucher/Reward yang Diklaim: Mengambil dari tabel reward_redemptions atau transaksi reward_used
+      try {
+        let claimedCount = 0;
+        let querySuccess = false;
+
+        // Cek tabel reward_redemptions
+        const { count: redemptionsCount, error: redemptionsErr } = await AppState.supabase
+          .from('reward_redemptions')
+          .select('id', { count: 'exact', head: true });
+
+        if (!redemptionsErr && redemptionsCount !== null) {
+          claimedCount = redemptionsCount;
+          querySuccess = true;
+        } else {
+          // Fallback: hitung dari transaksi yang menggunakan reward (reward_used = true)
+          const { count: txRewardCount, error: txRewardErr } = await AppState.supabase
+            .from('transactions')
+            .select('id', { count: 'exact', head: true })
+            .eq('reward_used', true);
+
+          if (!txRewardErr && txRewardCount !== null) {
+            claimedCount = txRewardCount;
+            querySuccess = true;
+          } else if (redemptionsErr && txRewardErr) {
+            console.error('[Admin Stats] Error fetch claimed vouchers:', redemptionsErr.message, txRewardErr.message);
+            elClaimedVouchers.innerHTML = `<span class="text-xs text-red-400 font-sans font-normal" title="${escapeHtml(redemptionsErr.message || txRewardErr.message)}"><i class="fa-solid fa-triangle-exclamation mr-1"></i>Gagal Memuat: ${escapeHtml(redemptionsErr.message || txRewardErr.message)}</span>`;
+          }
+        }
+
+        if (querySuccess) {
+          elClaimedVouchers.textContent = claimedCount.toLocaleString('id-ID');
+        }
+      } catch (err) {
+        console.error('[Admin Stats] Exception fetch claimed vouchers:', err);
+        elClaimedVouchers.innerHTML = `<span class="text-xs text-red-400 font-sans font-normal"><i class="fa-solid fa-triangle-exclamation mr-1"></i>Error: ${escapeHtml(err.message || 'Gagal memuat')}</span>`;
       }
     }
 
@@ -1789,12 +2003,21 @@
       if (!container) return;
 
       if (!AppState.supabase) {
-        renderRewardsCatalog([
-          { id: 'r1', reward_code: 'REW-50', reward_name: 'Voucher Diskon 50% Cuci Mobil', required_washes: 0, required_points: 100, discount_percent: 50, is_active: true },
-          { id: 'r2', reward_code: 'REW-FREE', reward_name: '1x Cuci Mobil Gratis', required_washes: 7, required_points: 0, discount_percent: 100, is_active: true }
-        ]);
+        AppState.rewards = [];
+        container.innerHTML = `
+          <div class="p-8 col-span-2 text-center text-amber-400 text-xs">
+            <i class="fa-solid fa-triangle-exclamation text-2xl text-amber-400 mb-2 block"></i>
+            Supabase belum terhubung. Katalog reward tidak dapat dimuat.
+          </div>
+        `;
         return;
       }
+
+      container.innerHTML = `
+        <div class="p-8 col-span-2 text-center text-gray-500 text-xs">
+          <i class="fa-solid fa-spinner fa-spin mr-2"></i> Memuat katalog reward dari Supabase...
+        </div>
+      `;
 
       try {
         const { data, error } = await AppState.supabase
@@ -1803,23 +2026,45 @@
           .eq('is_active', true)
           .order('required_points', { ascending: true });
 
-        if (!error && data && data.length > 0) {
-          AppState.rewards = data;
-          renderRewardsCatalog(data);
-        } else {
-          renderRewardsCatalog([
-            { id: 'r1', reward_code: 'REW-50', reward_name: 'Voucher Diskon 50% Cuci Mobil', required_washes: 0, required_points: 100, discount_percent: 50, is_active: true },
-            { id: 'r2', reward_code: 'REW-FREE', reward_name: '1x Cuci Mobil Gratis', required_washes: 7, required_points: 0, discount_percent: 100, is_active: true }
-          ]);
+        if (error) {
+          console.error('Gagal mengambil katalog reward:', error.message);
+          AppState.rewards = [];
+          container.innerHTML = `
+            <div class="p-8 col-span-2 text-center text-red-400 text-xs">
+              <i class="fa-solid fa-triangle-exclamation text-2xl text-red-400 mb-2 block"></i>
+              Gagal memuat katalog reward: ${escapeHtml(error.message)}
+            </div>
+          `;
+          return;
         }
+
+        AppState.rewards = data || [];
+        renderRewardsCatalog(AppState.rewards);
       } catch (err) {
         console.error('Gagal mengambil katalog reward:', err);
+        AppState.rewards = [];
+        container.innerHTML = `
+          <div class="p-8 col-span-2 text-center text-red-400 text-xs">
+            <i class="fa-solid fa-triangle-exclamation text-2xl text-red-400 mb-2 block"></i>
+            Gagal memuat katalog reward: ${escapeHtml(err.message || 'Terjadi kesalahan sistem.')}
+          </div>
+        `;
       }
     }
 
     function renderRewardsCatalog(rewards) {
       const container = document.getElementById('rewards-container');
       if (!container) return;
+
+      if (!rewards || rewards.length === 0) {
+        container.innerHTML = `
+          <div class="p-8 col-span-2 text-center text-gray-400 text-xs">
+            <i class="fa-solid fa-gift text-2xl text-gray-600 mb-2 block"></i>
+            Belum ada reward aktif.
+          </div>
+        `;
+        return;
+      }
 
       container.innerHTML = rewards.map(r => {
         const isStamp = Number(r.required_points) === 0 || Number(r.required_washes) > 0;
@@ -2259,115 +2504,112 @@
       }
     }
 
-    // Handle Input Transaksi Kasir
+    // Handle Input Transaksi Kasir Menggunakan PostgreSQL RPC Atomic Transaction
     async function handleTransactionSubmit(e) {
       e.preventDefault();
-      const plate = document.getElementById('tx-plate').value.trim().toUpperCase();
-      const phone = document.getElementById('tx-phone').value.trim();
+
+      if (AppState.isSubmittingTx) {
+        console.warn('Transaksi sedang diproses, mencegah klik ganda.');
+        return;
+      }
+
+      const plate = (document.getElementById('tx-plate')?.value || '').trim().toUpperCase();
+      const phone = (document.getElementById('tx-phone')?.value || '').trim();
       const pkgSelect = document.getElementById('tx-package');
-      const amountVal = Number(pkgSelect.value);
-      const serviceName = pkgSelect.options[pkgSelect.selectedIndex].text.split(' - ')[0];
-      const cashierName = document.getElementById('tx-cashier').value;
+      const amountVal = Number(pkgSelect?.value || 0);
+      const serviceName = pkgSelect?.options[pkgSelect.selectedIndex]?.text.split(' - ')[0] || 'Cuci Mobil Reguler';
+      const paymentMethod = document.getElementById('tx-payment')?.value || 'cash';
+      const cashierName = (document.getElementById('tx-cashier')?.value || 'Kasir 01').trim();
+
+      if (!plate || !phone) {
+        showToast('Form Belum Lengkap', 'Nomor plat dan nomor WhatsApp member wajib diisi.', 'error');
+        return;
+      }
+
+      if (!AppState.supabase) {
+        showToast('Koneksi Diperlukan', 'Supabase belum terhubung. Konfigurasikan URL & Key di menu Pengaturan.', 'error');
+        return;
+      }
+
+      const submitBtn = e.target.querySelector('button[type="submit"]');
+      const originalBtnHtml = submitBtn ? submitBtn.innerHTML : '';
+
+      AppState.isSubmittingTx = true;
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1.5"></i> Memproses Transaksi Kasir...';
+      }
 
       const isFreeReward = (amountVal === 0);
-      const stampEarned = isFreeReward ? 0 : 1;
-      const pointsEarned = isFreeReward ? 0 : 10;
-      const txCode = 'TRX-' + Date.now().toString().slice(-8);
+      // Generate ID transaksi unik berbasis timestamp & random hex
+      const txCode = 'TRX-' + Date.now().toString(36).toUpperCase() + '-' + Math.random().toString(36).substring(2, 6).toUpperCase();
 
-      if (AppState.supabase) {
-        try {
-          // Cari member & vehicle
-          let memberId = null;
-          let vehicleId = null;
+      try {
+        // Panggil PostgreSQL Stored Procedure (RPC) untuk memproses seluruh operasi transaksi secara atomik
+        const { data: rpcResult, error: rpcError } = await AppState.supabase.rpc('process_wash_transaction', {
+          p_phone: phone,
+          p_plate_number: plate,
+          p_service_name: serviceName,
+          p_amount: amountVal,
+          p_payment_method: paymentMethod,
+          p_cashier_name: cashierName,
+          p_transaction_code: txCode,
+          p_is_free_reward: isFreeReward
+        });
 
-          const { data: mData } = await AppState.supabase
-            .from('members')
-            .select('id, stamp_progress, total_points, total_washes, vehicles(id, plate_number)')
-            .eq('phone', phone)
-            .single();
+        if (rpcError) {
+          console.error('[POS RPC Error] Gagal mengeksekusi process_wash_transaction:', rpcError.message);
+          showToast('Transaksi Gagal Disimpan', rpcError.message || 'Terjadi kesalahan pada validasi database.', 'error');
+          return;
+        }
 
-          if (mData) {
-            memberId = mData.id;
-            const matchedVehicle = mData.vehicles ? mData.vehicles.find(v => v.plate_number === plate) : null;
-            vehicleId = matchedVehicle ? matchedVehicle.id : (mData.vehicles && mData.vehicles[0] ? mData.vehicles[0].id : null);
+        if (!rpcResult || !rpcResult.success) {
+          const errMsg = rpcResult?.message || 'Transaksi ditolak oleh sistem.';
+          console.error('[POS RPC Rejection]:', errMsg);
+          showToast('Transaksi Ditolak', errMsg, 'error');
+          return;
+        }
 
-            let newStamp = isFreeReward ? 0 : ((mData.stamp_progress || 0) + 1);
-            let newTotalPoints = (mData.total_points || 0) + pointsEarned;
-            let newTotalWashes = (mData.total_washes || 0) + 1;
+        // Transaksi Berhasil! Sinkronisasi data lokal jika member yang sedang login adalah pelanggan yang dicuci
+        if (AppState.activeMember && (AppState.activeMember.phone === phone || AppState.activeMember.id === rpcResult.member_id)) {
+          AppState.activeMember.stamp_progress = Number(rpcResult.stamp_progress ?? (isFreeReward ? 0 : ((AppState.activeMember.stamp_progress || 0) + 1)));
+          AppState.activeMember.total_points = Number(rpcResult.total_points ?? (isFreeReward ? AppState.activeMember.total_points : ((AppState.activeMember.total_points || 0) + 10)));
+          AppState.activeMember.total_washes = Number(rpcResult.total_washes ?? ((AppState.activeMember.total_washes || 0) + 1));
+          updateActiveMemberUI();
+        }
 
-            // Jika stempel mencapai 7, buat member_vouchers
-            if (newStamp >= 7) {
-              const voucherCode = 'VCH-FREE-' + Math.floor(1000 + Math.random() * 9000);
-              await AppState.supabase.from('member_vouchers').insert([{
-                member_id: memberId,
-                voucher_code: voucherCode,
-                voucher_type: 'FREE_WASH',
-                status: 'ACTIVE',
-                created_at: new Date().toISOString()
-              }]);
-            }
+        const stampEarned = Number(rpcResult.stamp_earned || (isFreeReward ? 0 : 1));
+        const pointsEarned = Number(rpcResult.points_earned || (isFreeReward ? 0 : 10));
 
-            await AppState.supabase
-              .from('members')
-              .update({
-                stamp_progress: newStamp,
-                total_points: newTotalPoints,
-                total_washes: newTotalWashes
-              })
-              .eq('id', memberId);
+        let successMsg = `+${stampEarned} Stempel & +${pointsEarned} Poin untuk Plat ${plate}.`;
+        if (rpcResult.voucher_created) {
+          successMsg += ' Kupon Cuci Gratis Otomatis Diterbitkan!';
+        }
 
-            // Catat point_transactions jika dapat poin
-            if (pointsEarned > 0) {
-              await AppState.supabase.from('point_transactions').insert([{
-                member_id: memberId,
-                entry_type: 'EARN',
-                points_delta: pointsEarned,
-                description: `Poin cuci mobil: ${serviceName} (${plate})`,
-                created_by: cashierName,
-                created_at: new Date().toISOString()
-              }]);
-            }
-          }
+        showToast('Transaksi Kasir Berhasil!', successMsg);
 
-          // Catat transaksi
-          const { data: txData } = await AppState.supabase.from('transactions').insert([{
-            transaction_code: txCode,
-            member_id: memberId,
-            vehicle_id: vehicleId,
-            service_name: serviceName,
-            amount: amountVal,
-            discount_amount: isFreeReward ? 50000 : 0,
-            final_amount: amountVal,
-            payment_status: 'PAID',
-            transaction_status: 'COMPLETED',
-            reward_used: isFreeReward,
-            points_earned: pointsEarned,
-            stamp_earned: stampEarned,
-            cashier_id: cashierName,
-            created_at: new Date().toISOString(),
-            completed_at: new Date().toISOString()
-          }]).select().single();
+        // Reset form input kasir
+        document.getElementById('form-input-cuci')?.reset();
+        calculateLoyaltyReward();
 
-          await logAudit('TRANSACTION_CREATED', `Transaksi cuci ${txCode} (${plate}) senilai Rp ${amountVal}`);
-        } catch (err) {
-          console.error('Error simpan transaksi ke Supabase:', err);
+        // Refresh tabel transaksi & dashboard admin secara asinkron
+        fetchTransactionsFromSupabase();
+        fetchMembersFromSupabase();
+        fetchAdminDashboardStats();
+
+        setTimeout(() => {
+          switchView('dashboard-kasir');
+        }, 800);
+      } catch (err) {
+        console.error('[POS Exception] Error saat eksekusi transaksi:', err);
+        showToast('Kesalahan Server', err.message || 'Gagal menghubungi database.', 'error');
+      } finally {
+        AppState.isSubmittingTx = false;
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.innerHTML = originalBtnHtml;
         }
       }
-
-      if (AppState.activeMember) {
-        if (!isFreeReward) {
-          AppState.activeMember.stamp_progress = (AppState.activeMember.stamp_progress || 0) + 1;
-          AppState.activeMember.total_points = (AppState.activeMember.total_points || 0) + 10;
-          AppState.activeMember.total_washes = (AppState.activeMember.total_washes || 0) + 1;
-        } else {
-          AppState.activeMember.stamp_progress = 0;
-        }
-      }
-
-      showToast('Transaksi Berhasil Disimpan!', `+${stampEarned} Stempel & +${pointsEarned} Poin untuk ${plate}`);
-      setTimeout(() => {
-        switchView('dashboard-kasir');
-      }, 800);
     }
 
     // Kasir Quick Search
@@ -2379,26 +2621,44 @@
       }
 
       const resultBox = document.getElementById('kasir-search-result');
+      const emptyBox = document.getElementById('kasir-search-empty');
       const nameEl = document.getElementById('kasir-result-name');
       const metaEl = document.getElementById('kasir-result-meta');
+      const codeEl = document.getElementById('kasir-result-code');
+      const stampEl = document.getElementById('kasir-result-stamp');
+      const pointsEl = document.getElementById('kasir-result-points');
+      const washesEl = document.getElementById('kasir-result-washes');
+
+      if (emptyBox) emptyBox.classList.add('hidden');
+      if (resultBox) resultBox.classList.add('hidden');
 
       if (AppState.supabase) {
         try {
           const { data } = await AppState.supabase
             .from('members')
-            .select('id, member_code, full_name, phone, status, stamp_progress, total_points, vehicles(id, plate_number, vehicle_brand, vehicle_type)')
-            .or(`phone.ilike.%${query}%,full_name.ilike.%${query}%`)
+            .select('id, member_code, full_name, phone, status, stamp_progress, total_points, total_washes, vehicles(id, plate_number, vehicle_brand, vehicle_type)')
+            .or(`phone.ilike.%${query}%,full_name.ilike.%${query}%,member_code.ilike.%${query}%`)
             .limit(1);
 
           if (data && data.length > 0) {
             const m = data[0];
             const v = m.vehicles && m.vehicles[0];
-            nameEl.textContent = m.full_name;
-            metaEl.textContent = `WA: ${m.phone} • Plat: ${v ? v.plate_number : '-'} • Stempel: ${m.stamp_progress || 0}/7 • Poin: ${m.total_points || 0}`;
-            resultBox.classList.remove('hidden');
+            AppState.selectedMemberForTransaction = m;
 
-            document.getElementById('tx-plate').value = v ? v.plate_number : '';
-            document.getElementById('tx-phone').value = m.phone;
+            if (nameEl) nameEl.textContent = m.full_name;
+            if (metaEl) metaEl.textContent = `WA: ${m.phone} • Plat: ${v ? v.plate_number : '-'}`;
+            if (codeEl) codeEl.textContent = m.member_code || String(m.id).substring(0, 8).toUpperCase();
+            if (stampEl) stampEl.textContent = `${m.stamp_progress || 0} / 7`;
+            if (pointsEl) pointsEl.textContent = `${m.total_points || 0} Poin`;
+            if (washesEl) washesEl.textContent = `${m.total_washes || 0}x Cuci`;
+
+            if (resultBox) resultBox.classList.remove('hidden');
+
+            const txPlate = document.getElementById('tx-plate');
+            const txPhone = document.getElementById('tx-phone');
+            if (txPlate) txPlate.value = v ? v.plate_number : '';
+            if (txPhone) txPhone.value = m.phone || '';
+
             showToast('Member Ditemukan!', `${m.full_name} siap diproses.`);
             return;
           }
@@ -2407,13 +2667,243 @@
         }
       }
 
-      nameEl.textContent = 'Budi Santoso';
-      metaEl.textContent = `WA: 081234567890 • Plat: AB 1455 ZX • Stempel: 4/7 • Poin: 140`;
-      resultBox.classList.remove('hidden');
-      document.getElementById('tx-plate').value = 'AB 1455 ZX';
-      document.getElementById('tx-phone').value = '081234567890';
-      showToast('Member Ditemukan (Demo Mode)', 'Member Budi Santoso siap diproses.');
+      // Penanganan jika member tidak ditemukan di database
+      AppState.selectedMemberForTransaction = null;
+      if (resultBox) resultBox.classList.add('hidden');
+      if (emptyBox) emptyBox.classList.remove('hidden');
+
+      const txPlate = document.getElementById('tx-plate');
+      const txPhone = document.getElementById('tx-phone');
+      if (txPlate) txPlate.value = '';
+      if (txPhone) txPhone.value = '';
+
+      showToast('Member Tidak Ditemukan', 'Data member tidak ditemukan di database.', 'error');
     }
+
+    // Aksi tombol "Pilih Member untuk Transaksi" di kasir
+    window.selectMemberForTransaction = function() {
+      const m = AppState.selectedMemberForTransaction;
+      if (m) {
+        const v = m.vehicles && m.vehicles[0];
+        const txPlate = document.getElementById('tx-plate');
+        const txPhone = document.getElementById('tx-phone');
+        if (txPlate) txPlate.value = v ? v.plate_number : '';
+        if (txPhone) txPhone.value = m.phone || '';
+      }
+      switchView('input-transaksi');
+    };
+
+    // =========================================================================
+    // FITUR QR SCANNER KASIR (HTML5-QRCODE & SUPABASE)
+    // =========================================================================
+
+    // 1. Membuka Modal dan Mengaktifkan Kamera Belakang
+    window.openQRScanner = async function() {
+      if (AppState.isScannerRunning) {
+        console.warn('QR Scanner sedang berjalan.');
+        return;
+      }
+
+      AppState.isQRProcessing = false;
+
+      const modal = document.getElementById('modal-qr-scanner');
+      const errorBox = document.getElementById('qr-scanner-error');
+      const errorMsg = document.getElementById('qr-scanner-error-msg');
+      const loadingEl = document.getElementById('qr-reader-loading');
+
+      if (errorBox) errorBox.classList.add('hidden');
+      if (errorMsg) errorMsg.textContent = '';
+      if (loadingEl) loadingEl.classList.remove('hidden');
+      if (modal) modal.classList.remove('hidden');
+
+      // Validasi Library HTML5-QRCode
+      if (typeof Html5Qrcode === 'undefined') {
+        if (loadingEl) loadingEl.classList.add('hidden');
+        if (errorBox && errorMsg) {
+          errorMsg.textContent = 'Library Html5Qrcode tidak termuat. Periksa koneksi internet Anda.';
+          errorBox.classList.remove('hidden');
+        }
+        showToast('Scanner Gagal', 'Library QR Code scanner tidak tersedia.', 'error');
+        return;
+      }
+
+      // Validasi Koneksi Supabase
+      if (!AppState.supabase) {
+        if (loadingEl) loadingEl.classList.add('hidden');
+        if (errorBox && errorMsg) {
+          errorMsg.textContent = 'Supabase belum terhubung. Konfigurasikan URL & Key di menu Pengaturan.';
+          errorBox.classList.remove('hidden');
+        }
+        showToast('Supabase Belum Siap', 'Koneksi Supabase belum dikonfigurasi.', 'error');
+        return;
+      }
+
+      // Inisialisasi Instance Html5Qrcode
+      try {
+        if (!AppState.html5QrCodeScanner) {
+          AppState.html5QrCodeScanner = new Html5Qrcode('qr-reader');
+        }
+
+        AppState.isScannerRunning = true;
+
+        const qrConfig = {
+          fps: 10,
+          qrbox: { width: 220, height: 220 },
+          aspectRatio: 1.0
+        };
+
+        await AppState.html5QrCodeScanner.start(
+          { facingMode: 'environment' },
+          qrConfig,
+          (decodedText, decodedResult) => {
+            handleQRScanSuccess(decodedText);
+          },
+          (errorMessage) => {
+            // Callback scanning frame biasa (diabaikan agar tidak spam console)
+          }
+        );
+
+        if (loadingEl) loadingEl.classList.add('hidden');
+      } catch (err) {
+        console.error('Gagal memulai QR Scanner:', err);
+        AppState.isScannerRunning = false;
+        AppState.isQRProcessing = false;
+        if (loadingEl) loadingEl.classList.add('hidden');
+
+        let messageText = 'Izin kamera ditolak atau kamera tidak ditemukan pada perangkat ini.';
+        if (err && typeof err === 'string') {
+          messageText = err;
+        } else if (err && err.message) {
+          messageText = err.message;
+        }
+
+        if (errorBox && errorMsg) {
+          errorMsg.textContent = messageText;
+          errorBox.classList.remove('hidden');
+        }
+        showToast('Kamera Tidak Tersedia', messageText, 'error');
+      }
+    };
+
+    // 2. Handler Saat QR Berhasil Dipindai (Identifikasi Member)
+    window.handleQRScanSuccess = async function(decodedText) {
+      // Anti double scan guard
+      if (!decodedText || AppState.isQRProcessing) return;
+
+      AppState.isQRProcessing = true;
+      const rawCode = String(decodedText).trim();
+      console.log('[QR Scanner] QR Code terdeteksi:', rawCode);
+
+      // Segera hentikan kamera dan bersihkan scanner
+      await closeQRScanner();
+
+      if (!AppState.supabase) {
+        AppState.isQRProcessing = false;
+        showToast('Supabase Error', 'Koneksi Supabase belum terkonfigurasi.', 'error');
+        return;
+      }
+
+      showToast('QR Terbaca', `Memverifikasi kode: ${rawCode}...`);
+
+      const resultBox = document.getElementById('kasir-search-result');
+      const emptyBox = document.getElementById('kasir-search-empty');
+      const emptyText = document.getElementById('kasir-search-empty-text');
+      const nameEl = document.getElementById('kasir-result-name');
+      const metaEl = document.getElementById('kasir-result-meta');
+      const codeEl = document.getElementById('kasir-result-code');
+      const stampEl = document.getElementById('kasir-result-stamp');
+      const pointsEl = document.getElementById('kasir-result-points');
+      const washesEl = document.getElementById('kasir-result-washes');
+      const searchInput = document.getElementById('kasir-quick-search');
+
+      if (searchInput) searchInput.value = rawCode;
+      if (emptyBox) emptyBox.classList.add('hidden');
+      if (resultBox) resultBox.classList.add('hidden');
+
+      try {
+        const { data, error } = await AppState.supabase
+          .from('members')
+          .select('id, member_code, full_name, phone, status, stamp_progress, total_points, total_washes, vehicles(id, plate_number, vehicle_brand, vehicle_type)')
+          .eq('member_code', rawCode)
+          .maybeSingle();
+
+        if (error) {
+          console.error('[QR Scanner] Error query Supabase:', error.message);
+          AppState.selectedMemberForTransaction = null;
+          if (emptyText) emptyText.textContent = `Gagal mengambil data dari Supabase: ${error.message}`;
+          if (emptyBox) emptyBox.classList.remove('hidden');
+          showToast('Query Gagal', error.message, 'error');
+          return;
+        }
+
+        if (!data) {
+          AppState.selectedMemberForTransaction = null;
+          if (emptyText) emptyText.textContent = `Member dengan kode "${rawCode}" tidak ditemukan di database.`;
+          if (emptyBox) emptyBox.classList.remove('hidden');
+          showToast('Member Tidak Ditemukan', `Kode member ${rawCode} belum terdaftar.`, 'error');
+          return;
+        }
+
+        // Tampilkan Data Member yang Ditemukan (Hanya identifikasi, tidak menambah stempel/poin)
+        const m = data;
+        const v = m.vehicles && m.vehicles.length > 0 ? m.vehicles[0] : null;
+        AppState.selectedMemberForTransaction = m;
+
+        if (nameEl) nameEl.textContent = m.full_name || 'Member';
+        if (metaEl) metaEl.textContent = `WA: ${m.phone || '-'} • Plat: ${v ? v.plate_number : '-'}`;
+        if (codeEl) codeEl.textContent = m.member_code || String(m.id).substring(0, 8).toUpperCase();
+        if (stampEl) stampEl.textContent = `${m.stamp_progress || 0} / 7`;
+        if (pointsEl) pointsEl.textContent = `${m.total_points || 0} Poin`;
+        if (washesEl) washesEl.textContent = `${m.total_washes || 0}x Cuci`;
+
+        if (resultBox) resultBox.classList.remove('hidden');
+
+        // Isi field input transaksi
+        const txPlate = document.getElementById('tx-plate');
+        const txPhone = document.getElementById('tx-phone');
+        if (txPlate) txPlate.value = v ? v.plate_number : '';
+        if (txPhone) txPhone.value = m.phone || '';
+
+        showToast('Member Teridentifikasi!', `${m.full_name} (${m.member_code}) berhasil dimuat.`);
+      } catch (err) {
+        console.error('[QR Scanner] Exception query member:', err);
+        AppState.selectedMemberForTransaction = null;
+        if (emptyText) emptyText.textContent = `Gagal memproses identifikasi member: ${err.message || 'Terjadi kesalahan sistem'}`;
+        if (emptyBox) emptyBox.classList.remove('hidden');
+        showToast('Error Sistem', err.message || 'Gagal memproses QR.', 'error');
+      } finally {
+        AppState.isQRProcessing = false;
+      }
+    };
+
+    // 3. Menutup Scanner dan Mematikan Kamera dengan Benar
+    window.closeQRScanner = async function() {
+      const modal = document.getElementById('modal-qr-scanner');
+      const errorBox = document.getElementById('qr-scanner-error');
+      const loadingEl = document.getElementById('qr-reader-loading');
+
+      if (modal) modal.classList.add('hidden');
+      if (errorBox) errorBox.classList.add('hidden');
+      if (loadingEl) loadingEl.classList.remove('hidden');
+
+      if (AppState.html5QrCodeScanner) {
+        if (AppState.isScannerRunning) {
+          try {
+            await AppState.html5QrCodeScanner.stop();
+          } catch (err) {
+            console.warn('Peringatan saat menghentikan camera stream:', err);
+          }
+        }
+        try {
+          await AppState.html5QrCodeScanner.clear();
+        } catch (err) {
+          console.warn('Peringatan saat membersihkan scanner DOM:', err);
+        }
+        AppState.html5QrCodeScanner = null;
+      }
+
+      AppState.isScannerRunning = false;
+    };
 
     // Filter Customer Table
     function filterCustomerTable() {
