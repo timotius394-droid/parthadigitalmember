@@ -1861,41 +1861,71 @@
 
     // Helper: Muat Profil Member Berdasarkan Akun Supabase Auth (auth_user_id)
     async function loadMemberProfileByAuthUser(authUser) {
-      if (!AppState.supabase || !authUser) return;
+      if (!AppState.supabase || !authUser) return null;
 
       try {
-        const { data, error } = await AppState.supabase
+        console.log('[Supabase Auth] Memuat profil member untuk auth_user_id:', authUser.id);
+        const { data: memberData, error: memberError } = await AppState.supabase
           .from('members')
-          .select('id, auth_user_id, member_code, full_name, phone, email, status, total_washes, stamp_progress, total_points, vehicles(id, plate_number, vehicle_type, vehicle_brand)')
+          .select('id, auth_user_id, member_code, full_name, phone, email, status, total_washes, stamp_progress, total_points, created_at')
           .eq('auth_user_id', authUser.id)
           .maybeSingle();
 
-        if (error) {
-          console.warn('Gagal memuat profil member:', error.message);
-          return;
+        if (memberError) {
+          console.error('[Supabase Error] Gagal memuat data dari tabel members:', memberError.message, memberError);
+          return null;
         }
 
-        if (data) {
-          const v = data.vehicles && data.vehicles.length > 0 ? data.vehicles[0] : null;
-          AppState.activeMember = {
-            id: data.id,
-            auth_user_id: data.auth_user_id,
-            member_code: data.member_code,
-            full_name: data.full_name,
-            phone: data.phone,
-            email: data.email || authUser.email,
-            plate_number: v ? v.plate_number : (authUser.user_metadata?.plate_number || '-'),
-            vehicle_brand: v ? v.vehicle_brand : (authUser.user_metadata?.vehicle_brand || '-'),
-            vehicle_type: v ? v.vehicle_type : (authUser.user_metadata?.vehicle_type || '-'),
-            stamp_progress: data.stamp_progress || 0,
-            total_points: data.total_points || 0,
-            total_washes: data.total_washes || 0
-          };
-          updateAuthUI();
-          updateActiveMemberUI();
+        if (!memberData) {
+          console.error('[Supabase Error] Record member tidak ditemukan untuk auth_user_id:', authUser.id);
+          return null;
         }
+
+        console.log('[Supabase Success] Data member berhasil diterima:', memberData);
+
+        // Query tabel vehicles berdasarkan member_id = memberData.id
+        let memberVehicles = [];
+        try {
+          const { data: vehicleData, error: vehicleError } = await AppState.supabase
+            .from('vehicles')
+            .select('id, member_id, plate_number, vehicle_type, vehicle_brand')
+            .eq('member_id', memberData.id);
+
+          if (vehicleError) {
+            console.error('[Supabase Error] Gagal memuat data vehicles:', vehicleError.message, vehicleError);
+          } else {
+            memberVehicles = vehicleData || [];
+            console.log('[Supabase Success] Data vehicles berhasil diterima:', memberVehicles);
+          }
+        } catch (vErr) {
+          console.error('[Supabase Error] Exception saat query vehicles:', vErr);
+        }
+
+        const primaryVehicle = memberVehicles.length > 0 ? memberVehicles[0] : null;
+
+        AppState.activeMember = {
+          id: memberData.id,
+          auth_user_id: memberData.auth_user_id,
+          member_code: memberData.member_code || String(memberData.id).substring(0, 8).toUpperCase(),
+          full_name: memberData.full_name || '',
+          phone: memberData.phone || '',
+          email: memberData.email || authUser.email || '',
+          vehicles: memberVehicles,
+          plate_number: primaryVehicle ? primaryVehicle.plate_number : (authUser.user_metadata?.plate_number || '-'),
+          vehicle_brand: primaryVehicle ? primaryVehicle.vehicle_brand : (authUser.user_metadata?.vehicle_brand || '-'),
+          vehicle_type: primaryVehicle ? primaryVehicle.vehicle_type : (authUser.user_metadata?.vehicle_type || '-'),
+          stamp_progress: Number(memberData.stamp_progress || 0),
+          total_points: Number(memberData.total_points || 0),
+          total_washes: Number(memberData.total_washes || 0)
+        };
+
+        console.log('[AppState] Profil member aktif siap dirender:', AppState.activeMember);
+        updateAuthUI();
+        updateActiveMemberUI();
+        return AppState.activeMember;
       } catch (err) {
-        console.error('Error loadMemberProfileByAuthUser:', err);
+        console.error('[Supabase Exception] Error pada loadMemberProfileByAuthUser:', err);
+        return null;
       }
     }
 
@@ -2679,8 +2709,165 @@
     // UI Helper: Update Active Member Data on Dashboard & Card
     function updateActiveMemberUI() {
       if (!AppState.activeMember) return;
-      const nameEl = document.getElementById('dash-member-name');
-      if (nameEl) nameEl.textContent = AppState.activeMember.full_name || 'Budi Santoso';
+      const m = AppState.activeMember;
+
+      const fullName = m.full_name || 'Member';
+      const memberCode = m.member_code || (m.id ? String(m.id).substring(0, 8).toUpperCase() : '-');
+      const phone = m.phone || '-';
+      const plateNumber = m.plate_number || (m.vehicles && m.vehicles.length > 0 ? m.vehicles[0].plate_number : '-');
+      const stampCount = Math.max(0, Math.min(7, Number(m.stamp_progress || 0)));
+      const totalPoints = Number(m.total_points || 0);
+      const totalWashes = Number(m.total_washes || 0);
+      const freeVouchers = stampCount >= 7 ? Math.floor(stampCount / 7) : 0;
+
+      // 1. Update Header & Profil Text
+      const dashNameEl = document.getElementById('dash-member-name');
+      if (dashNameEl) dashNameEl.textContent = fullName;
+
+      const dashCodeEl = document.getElementById('dash-member-code');
+      if (dashCodeEl) dashCodeEl.textContent = memberCode;
+
+      const dashPhoneEl = document.getElementById('dash-member-phone');
+      if (dashPhoneEl) dashPhoneEl.textContent = phone;
+
+      // 2. Update Metric Counters & Progress Bars
+      const dashStampCountEl = document.getElementById('dash-stamp-count');
+      if (dashStampCountEl) dashStampCountEl.textContent = stampCount;
+
+      const dashStampBarEl = document.getElementById('dash-stamp-bar');
+      if (dashStampBarEl) {
+        const stampPercent = Math.min(100, Math.round((stampCount / 7) * 100));
+        dashStampBarEl.style.width = `${stampPercent}%`;
+      }
+
+      const dashPointsCountEl = document.getElementById('dash-points-count');
+      if (dashPointsCountEl) dashPointsCountEl.textContent = totalPoints;
+
+      const dashPointsBarEl = document.getElementById('dash-points-bar');
+      if (dashPointsBarEl) {
+        const pointsPercent = Math.min(100, Math.round((totalPoints / 100) * 100));
+        dashPointsBarEl.style.width = `${pointsPercent}%`;
+      }
+
+      const dashVoucherCountEl = document.getElementById('dash-voucher-count');
+      if (dashVoucherCountEl) dashVoucherCountEl.textContent = freeVouchers;
+
+      const dashWashesCountEl = document.getElementById('dash-washes-count');
+      if (dashWashesCountEl) dashWashesCountEl.textContent = totalWashes;
+
+      // 3. Update Kartu Member Digital
+      const cardHolderEl = document.getElementById('card-holder-name');
+      if (cardHolderEl) cardHolderEl.textContent = fullName.toUpperCase();
+
+      const cardCodeEl = document.getElementById('card-member-code');
+      if (cardCodeEl) cardCodeEl.textContent = memberCode;
+
+      const cardPlateEl = document.getElementById('card-plate-number');
+      if (cardPlateEl) cardPlateEl.textContent = plateNumber.toUpperCase();
+
+      const cardPointsEl = document.getElementById('card-points-total');
+      if (cardPointsEl) cardPointsEl.textContent = `${totalPoints} POIN`;
+
+      // 4. Update Badge Status Stempel
+      const cardStampBadgeEl = document.getElementById('card-stamp-status-badge');
+      if (cardStampBadgeEl) {
+        if (stampCount >= 7) {
+          cardStampBadgeEl.textContent = '7 Terisi (Siap Klaim)';
+          cardStampBadgeEl.className = 'text-emerald-400 font-bold text-xs';
+        } else {
+          const sisa = 7 - stampCount;
+          cardStampBadgeEl.textContent = `${stampCount} Terisi (Kurang ${sisa})`;
+          cardStampBadgeEl.className = 'text-partha-red font-bold text-xs';
+        }
+      }
+
+      // 5. Render Stempel Slots pada Kartu Member Digital & Dashboard
+      const cardSlotsContainer = document.getElementById('card-stamp-slots');
+      if (cardSlotsContainer) {
+        let cardSlotsHtml = '';
+        for (let i = 1; i <= 7; i++) {
+          const isFilled = i <= stampCount;
+          cardSlotsHtml += `
+            <div class="h-8 rounded-lg flex items-center justify-center text-[11px] font-bold border transition-all ${
+              isFilled
+                ? 'bg-partha-red border-partha-red text-white shadow-md shadow-partha-red/40'
+                : 'bg-black/50 border-white/10 text-gray-500'
+            }">
+              ${isFilled ? '<i class="fa-solid fa-stamp text-xs"></i>' : i}
+            </div>
+          `;
+        }
+        cardSlotsContainer.innerHTML = cardSlotsHtml;
+      }
+
+      const dashSlotsContainer = document.getElementById('dash-stamp-slots');
+      if (dashSlotsContainer) {
+        let dashSlotsHtml = '';
+        for (let i = 1; i <= 7; i++) {
+          const isFilled = i <= stampCount;
+          dashSlotsHtml += `
+            <div class="stamp-slot aspect-square rounded-2xl border flex flex-col items-center justify-center p-2 text-center transition-all ${
+              isFilled
+                ? 'active bg-gradient-to-tr from-partha-darkred to-partha-red border-partha-red text-white shadow-lg shadow-partha-red/30'
+                : 'bg-partha-slate/40 border-partha-border text-gray-500'
+            }">
+              <div class="text-base sm:text-lg mb-0.5">
+                ${isFilled ? '<i class="fa-solid fa-check-circle text-white"></i>' : '<i class="fa-solid fa-car-side"></i>'}
+              </div>
+              <span class="text-[10px] font-bold uppercase tracking-wider">${isFilled ? 'Terisi' : 'Slot ' + i}</span>
+            </div>
+          `;
+        }
+        dashSlotsContainer.innerHTML = dashSlotsHtml;
+      }
+
+      // 6. Update Daftar Kendaraan Member
+      const vehiclesContainer = document.getElementById('dash-vehicles-list');
+      if (vehiclesContainer) {
+        const vehicles = Array.isArray(m.vehicles) ? m.vehicles : [];
+        if (vehicles.length === 0) {
+          vehiclesContainer.innerHTML = `
+            <div class="col-span-full p-4 rounded-xl bg-partha-slate/30 border border-dashed border-partha-border text-center text-xs text-gray-400">
+              <i class="fa-solid fa-car text-xl text-gray-600 mb-1.5 block"></i>
+              Belum ada kendaraan terdaftar. Klik tombol "+ Kendaraan" untuk mendaftarkan mobil Anda.
+            </div>
+          `;
+        } else {
+          vehiclesContainer.innerHTML = vehicles.map((v, idx) => `
+            <div class="p-3.5 rounded-xl bg-partha-slate/70 border border-partha-border flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-lg bg-partha-red/20 text-partha-red flex items-center justify-center text-sm font-bold">
+                  <i class="fa-solid fa-car-side"></i>
+                </div>
+                <div>
+                  <div class="font-mono font-bold text-white text-xs tracking-wider">${escapeHtml(v.plate_number || '-')}</div>
+                  <div class="text-[11px] text-gray-400">${escapeHtml(`${v.vehicle_brand || ''} ${v.vehicle_type || ''}`.trim() || 'Mobil Member')}</div>
+                </div>
+              </div>
+              ${idx === 0 ? '<span class="text-[9px] font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">Utama</span>' : ''}
+            </div>
+          `).join('');
+        }
+      }
+
+      // 7. Generate Real QR Code dari member_code
+      const qrImg = document.getElementById('card-qr-img');
+      const qrPlaceholder = document.getElementById('card-qr-placeholder');
+      if (qrImg && memberCode && memberCode !== '-') {
+        const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(memberCode)}`;
+        qrImg.src = qrUrl;
+        qrImg.onload = function() {
+          qrImg.classList.remove('hidden');
+          if (qrPlaceholder) qrPlaceholder.classList.add('hidden');
+        };
+        qrImg.onerror = function() {
+          qrImg.classList.add('hidden');
+          if (qrPlaceholder) qrPlaceholder.classList.remove('hidden');
+        };
+      } else {
+        if (qrImg) qrImg.classList.add('hidden');
+        if (qrPlaceholder) qrPlaceholder.classList.remove('hidden');
+      }
     }
 
     function escapeHtml(text) {
